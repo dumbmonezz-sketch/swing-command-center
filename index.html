@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Swing Command Center</title>
+  <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
   <style>
     :root {
       --bg: #0B0F17;
@@ -36,31 +37,38 @@
       padding-bottom: 84px;
     }
 
-    .app-shell {
-      max-width: 520px;
-      margin: 0 auto;
-      min-height: 100vh;
-    }
+    .app-shell { max-width: 540px; margin: 0 auto; min-height: 100vh; }
 
     /* Top Header */
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 20;
-      background: rgba(11, 15, 23, 0.92);
-      backdrop-filter: blur(10px);
+      z-index: 25;
+      background: rgba(11, 15, 23, 0.94);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-      padding: 14px 16px;
+      padding: 12px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
-    .brand { font-size: 17px; font-weight: 800; letter-spacing: 0.3px; }
+    .brand { font-size: 16px; font-weight: 800; letter-spacing: 0.4px; }
     .brand span { color: var(--cyan); }
-    .mode-pill {
-      font-size: 11px;
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 12px;
       font-weight: 700;
-      padding: 4px 10px;
+      cursor: pointer;
+    }
+    .mode-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 5px 9px;
       border-radius: 999px;
       background: var(--amber-bg);
       color: var(--amber);
@@ -69,11 +77,11 @@
     .mode-pill.live {
       background: var(--green-bg);
       color: var(--green);
-      border-color: rgba(16, 185, 129, 0.3);
+      border-color: rgba(16, 185, 129, 0.35);
     }
 
     /* Screens */
-    .screen { display: none; padding: 14px 14px 20px; }
+    .screen { display: none; padding: 14px 14px 24px; }
     .screen.active { display: block; }
 
     /* Cards */
@@ -88,13 +96,13 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
+      margin-bottom: 11px;
     }
     .card-title {
-      font-size: 13px;
-      font-weight: 700;
+      font-size: 12px;
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.7px;
       color: var(--muted);
     }
 
@@ -102,35 +110,44 @@
     .traffic-banner {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       background: var(--green-bg);
       border: 1px solid rgba(16, 185, 129, 0.35);
       border-radius: 10px;
       padding: 10px 12px;
       margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .traffic-banner.yellow {
+      background: var(--amber-bg);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+    .traffic-banner.red {
+      background: var(--red-bg);
+      border-color: rgba(239, 68, 68, 0.4);
     }
     .traffic-dot {
-      width: 12px;
-      height: 12px;
+      width: 11px;
+      height: 11px;
       border-radius: 50%;
       background: var(--green);
       box-shadow: 0 0 10px var(--green);
       display: inline-block;
-      margin-right: 8px;
+      margin-right: 9px;
+      flex-shrink: 0;
     }
-    .index-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-    }
+    .traffic-banner.yellow .traffic-dot { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+    .traffic-banner.red .traffic-dot { background: var(--red); box-shadow: 0 0 10px var(--red); }
+
+    .index-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     .index-tile {
       background: var(--card-alt);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 8px 6px;
       text-align: center;
+      cursor: pointer;
     }
-    .index-sym { font-size: 12px; font-weight: 700; color: var(--muted); }
+    .index-sym { font-size: 11px; font-weight: 700; color: var(--muted); }
     .index-px { font-size: 14px; font-weight: 800; margin: 3px 0 2px; }
     .up { color: var(--green); }
     .down { color: var(--red); }
@@ -138,8 +155,8 @@
 
     /* Gauges */
     .gauge-wrap { display: flex; flex-direction: column; align-items: center; }
-    .gauge-label { font-size: 22px; font-weight: 800; margin-top: -12px; }
-    .gauge-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .gauge-label { font-size: 20px; font-weight: 800; margin-top: -12px; }
+    .gauge-sub { font-size: 11px; color: var(--muted); margin-top: 3px; text-align: center; }
 
     /* Sector Bars */
     .sector-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -153,7 +170,7 @@
     .sector-row:last-child { border-bottom: none; }
 
     /* Toggle Pills */
-    .pill-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .pill-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .pill-btn {
       background: var(--card-alt);
       color: var(--muted);
@@ -164,11 +181,7 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .pill-btn.active {
-      background: #2563EB;
-      color: #FFF;
-      border-color: #3B82F6;
-    }
+    .pill-btn.active { background: #2563EB; color: #FFF; border-color: #3B82F6; }
 
     /* Stock Rows */
     .stock-row {
@@ -208,7 +221,7 @@
 
     /* Inputs & Buttons */
     .input-row { display: flex; gap: 8px; margin-bottom: 12px; }
-    input, textarea {
+    input {
       width: 100%;
       background: var(--bg);
       border: 1px solid var(--border);
@@ -218,13 +231,13 @@
       font-size: 14px;
       outline: none;
     }
-    input:focus, textarea:focus { border-color: var(--cyan); }
+    input:focus { border-color: var(--cyan); }
     .btn {
       background: var(--cyan);
       color: #0B0F17;
       border: none;
       border-radius: 10px;
-      padding: 10px 16px;
+      padding: 10px 15px;
       font-size: 13px;
       font-weight: 800;
       cursor: pointer;
@@ -239,6 +252,16 @@
       cursor: pointer;
     }
 
+    /* TradingView Chart Box */
+    .tv-box {
+      width: 100%;
+      height: 300px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0B0F17;
+    }
+
     /* ATR Calculator Grid */
     .calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
@@ -247,7 +270,7 @@
       background: var(--card-alt);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px 8px;
+      padding: 10px 6px;
       text-align: center;
     }
     .res-lbl { font-size: 11px; color: var(--muted); }
@@ -255,10 +278,22 @@
 
     /* Rating Bars */
     .bar-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; }
-    .bar-name { width: 86px; color: var(--muted); }
+    .bar-name { width: 82px; color: var(--muted); }
     .bar-track { flex: 1; height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 99px; }
+    .bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
     .bar-pct { width: 34px; text-align: right; font-weight: 700; }
+
+    /* News Items */
+    .news-item {
+      display: block;
+      text-decoration: none;
+      color: var(--text);
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .news-item:last-child { border-bottom: none; }
+    .news-title { font-size: 13px; font-weight: 600; line-height: 1.35; }
+    .news-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
 
     /* Checklist */
     .check-item {
@@ -309,7 +344,7 @@
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
-      padding: 4px 12px;
+      padding: 4px 10px;
     }
     .nav-btn.active { color: var(--cyan); }
     .nav-icon { font-size: 18px; }
@@ -320,7 +355,10 @@
     <!-- Header -->
     <div class="topbar">
       <div class="brand">SWING <span>COMMAND</span></div>
-      <div id="modePill" class="mode-pill">DEMO DATA</div>
+      <div class="top-actions">
+        <button class="icon-btn" onclick="refreshAllLive()" title="Refresh Live Quotes">↻ Sync</button>
+        <div id="modePill" class="mode-pill">DEMO DATA</div>
+      </div>
     </div>
 
     <!-- TAB 1: TODAY -->
@@ -328,16 +366,33 @@
       <div class="card">
         <div class="card-head">
           <div class="card-title">Daily Swing Traffic Light</div>
-          <span style="font-size:11px; color:var(--green); font-weight:700;">TREND FRIENDLY</span>
+          <span id="trafficTag" style="font-size:11px; color:var(--green); font-weight:700;">TREND FRIENDLY</span>
         </div>
-        <div class="traffic-banner">
-          <div><span class="traffic-dot"></span><strong>GREEN LIGHT</strong> — Pullbacks to 20 EMA active</div>
+        <div id="trafficBanner" class="traffic-banner">
+          <span class="traffic-dot"></span>
+          <div id="trafficText"><strong>GREEN LIGHT</strong> — Pullbacks to 20 EMA active</div>
         </div>
         <div class="index-grid">
-          <div class="index-tile"><div class="index-sym">SPY</div><div class="index-px">602.40</div><div class="up" style="font-size:11px;">+0.64%</div></div>
-          <div class="index-tile"><div class="index-sym">QQQ</div><div class="index-px">524.15</div><div class="up" style="font-size:11px;">+0.92%</div></div>
-          <div class="index-tile"><div class="index-sym">IWM</div><div class="index-px">228.80</div><div class="up" style="font-size:11px;">+0.41%</div></div>
-          <div class="index-tile"><div class="index-sym">VIX</div><div class="index-px">14.20</div><div class="up" style="font-size:11px;">-3.8%</div></div>
+          <div class="index-tile" onclick="openInStopFinder('SPY', 602.40)">
+            <div class="index-sym">SPY</div>
+            <div id="px-SPY" class="index-px">602.40</div>
+            <div id="chg-SPY" class="up" style="font-size:11px;">+0.64%</div>
+          </div>
+          <div class="index-tile" onclick="openInStopFinder('QQQ', 524.15)">
+            <div class="index-sym">QQQ</div>
+            <div id="px-QQQ" class="index-px">524.15</div>
+            <div id="chg-QQQ" class="up" style="font-size:11px;">+0.92%</div>
+          </div>
+          <div class="index-tile" onclick="openInStopFinder('IWM', 228.80)">
+            <div class="index-sym">IWM</div>
+            <div id="px-IWM" class="index-px">228.80</div>
+            <div id="chg-IWM" class="up" style="font-size:11px;">+0.41%</div>
+          </div>
+          <div class="index-tile" onclick="openInStopFinder('VIXY', 14.20)">
+            <div class="index-sym">VIX</div>
+            <div id="px-VIX" class="index-px">14.20</div>
+            <div id="chg-VIX" class="up" style="font-size:11px;">-3.8%</div>
+          </div>
         </div>
       </div>
 
@@ -345,19 +400,19 @@
       <div class="card">
         <div class="card-head">
           <div class="card-title">Fear &amp; Greed Index</div>
-          <span style="font-size:11px; color:var(--muted);">Market Sentiment</span>
+          <span style="font-size:11px; color:var(--muted);">Swing Sentiment</span>
         </div>
         <div class="gauge-wrap">
-          <svg viewBox="0 0 220 125" width="220" height="125">
-            <path d="M 20 110 A 90 90 0 0 1 56 38" fill="none" stroke="#EF4444" stroke-width="14" stroke-linecap="butt"/>
-            <path d="M 59 36 A 90 90 0 0 1 108 20" fill="none" stroke="#F59E0B" stroke-width="14"/>
-            <path d="M 112 20 A 90 90 0 0 1 161 36" fill="none" stroke="#EAB308" stroke-width="14"/>
-            <path d="M 164 38 A 90 90 0 0 1 200 110" fill="none" stroke="#10B981" stroke-width="14"/>
-            <line id="fgNeedle" x1="110" y1="110" x2="165" y2="55" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
-            <circle cx="110" cy="110" r="6" fill="#FFFFFF"/>
+          <svg viewBox="0 0 220 122" width="210" height="118">
+            <path d="M 20 108 A 90 90 0 0 1 56 36" fill="none" stroke="#EF4444" stroke-width="14"/>
+            <path d="M 59 34 A 90 90 0 0 1 108 18" fill="none" stroke="#F59E0B" stroke-width="14"/>
+            <path d="M 112 18 A 90 90 0 0 1 161 34" fill="none" stroke="#EAB308" stroke-width="14"/>
+            <path d="M 164 36 A 90 90 0 0 1 200 108" fill="none" stroke="#10B981" stroke-width="14"/>
+            <line id="fgNeedle" x1="110" y1="108" x2="165" y2="53" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="110" cy="108" r="6" fill="#FFFFFF"/>
           </svg>
           <div class="gauge-label up" id="fgScore">68 — Greed</div>
-          <div class="gauge-sub">Momentum healthy • Watch for overbought chases</div>
+          <div class="gauge-sub">Momentum healthy • Avoid chasing extended candles</div>
         </div>
       </div>
 
@@ -387,7 +442,7 @@
       <div class="card">
         <div class="card-head">
           <div class="card-title">Top Movers</div>
-          <span style="font-size:11px; color:var(--muted);">Tap ticker for Stop Finder</span>
+          <span style="font-size:11px; color:var(--muted);">Tap ticker for Chart &amp; Stops</span>
         </div>
         <div class="pill-row">
           <button class="pill-btn active" onclick="renderMovers('gainers', this)">Gainers</button>
@@ -406,19 +461,36 @@
           <span id="watchCount" style="font-size:12px; color:var(--cyan); font-weight:700;">0 / 20</span>
         </div>
         <div class="input-row">
-          <input id="newTicker" type="text" placeholder="Add symbol (e.g. NVDA, AMD)..." style="text-transform:uppercase;" />
+          <input id="newTicker" type="text" placeholder="Add symbol (e.g. NVDA, AMD)..." style="text-transform:uppercase;" onkeydown="if(event.key==='Enter') addWatchlistTicker()" />
           <button class="btn" onclick="addWatchlistTicker()">+ Add</button>
         </div>
         <div id="watchlistContainer"></div>
       </div>
     </div>
 
-    <!-- TAB 3: STOP FINDER & RISK -->
+    <!-- TAB 3: STOP FINDER & CHART -->
     <div id="tab-risk" class="screen">
+      <!-- Quick Ticker Search -->
+      <div class="card" style="padding:10px 12px;">
+        <div class="input-row" style="margin-bottom:0;">
+          <input id="searchSymbol" type="text" placeholder="Load any ticker (e.g. NVDA, SA, AAPL)..." style="text-transform:uppercase;" onkeydown="if(event.key==='Enter') loadFromSearch()" />
+          <button class="btn" onclick="loadFromSearch()">Load</button>
+        </div>
+      </div>
+
+      <!-- Live TradingView Chart -->
       <div class="card">
         <div class="card-head">
-          <div class="card-title">Stop Finder &amp; 14-Day ATR Calculator</div>
-          <span id="riskTickerBadge" style="font-size:12px; color:var(--cyan); font-weight:800;">NVDA</span>
+          <div class="card-title"><span id="riskTickerBadge" style="color:var(--cyan);">NVDA</span> • 20 EMA &amp; 50 SMA Chart</div>
+          <span id="liveTickerPx" style="font-size:13px; font-weight:800;">$138.50</span>
+        </div>
+        <div id="tv_chart_container" class="tv-box"></div>
+      </div>
+
+      <!-- 14-Day ATR Stop Finder -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">14-Day ATR Stop-Loss &amp; 2R/3R Targets</div>
         </div>
         <div class="pill-row">
           <button id="btnLong" class="pill-btn active" onclick="setDirection('long')">Long / Straight Call</button>
@@ -444,17 +516,17 @@
         </div>
 
         <!-- Visual Price Target Fan Chart -->
-        <svg viewBox="0 0 320 110" width="100%" height="110" style="background:#0B0F17; border-radius:10px; border:1px solid var(--border); margin-top:4px;">
-          <polygon points="35,75 265,18 265,52" fill="rgba(16, 185, 129, 0.22)" />
-          <line x1="35" y1="75" x2="265" y2="75" stroke="#475569" stroke-dasharray="3,3" stroke-width="1.2"/>
-          <line x1="35" y1="75" x2="265" y2="96" stroke="#EF4444" stroke-dasharray="4,3" stroke-width="1.8"/>
-          <line x1="35" y1="75" x2="265" y2="46" stroke="#10B981" stroke-dasharray="4,3" stroke-width="1.8"/>
-          <line x1="35" y1="75" x2="265" y2="18" stroke="#34D399" stroke-dasharray="4,3" stroke-width="1.8"/>
-          <circle cx="35" cy="75" r="4" fill="#FFFFFF"/>
-          <text id="fanEntry" x="8" y="68" fill="#FFFFFF" font-size="10" font-weight="700">$138.50</text>
-          <text id="fan3R" x="268" y="22" fill="#34D399" font-size="10" font-weight="700">3R</text>
-          <text id="fan2R" x="268" y="50" fill="#10B981" font-size="10" font-weight="700">2R</text>
-          <text id="fanStop" x="268" y="100" fill="#EF4444" font-size="10" font-weight="700">STOP</text>
+        <svg viewBox="0 0 320 108" width="100%" height="108" style="background:#0B0F17; border-radius:10px; border:1px solid var(--border); margin-top:4px;">
+          <polygon points="35,72 262,16 262,50" fill="rgba(16, 185, 129, 0.22)" />
+          <line x1="35" y1="72" x2="262" y2="72" stroke="#475569" stroke-dasharray="3,3" stroke-width="1.2"/>
+          <line x1="35" y1="72" x2="262" y2="95" stroke="#EF4444" stroke-dasharray="4,3" stroke-width="1.8"/>
+          <line x1="35" y1="72" x2="262" y2="45" stroke="#10B981" stroke-dasharray="4,3" stroke-width="1.8"/>
+          <line x1="35" y1="72" x2="262" y2="16" stroke="#34D399" stroke-dasharray="4,3" stroke-width="1.8"/>
+          <circle cx="35" cy="72" r="4" fill="#FFFFFF"/>
+          <text id="fanEntry" x="6" y="65" fill="#FFFFFF" font-size="10" font-weight="700">$138.50</text>
+          <text id="fan3R" x="266" y="20" fill="#34D399" font-size="10" font-weight="700">3R</text>
+          <text id="fan2R" x="266" y="49" fill="#10B981" font-size="10" font-weight="700">2R</text>
+          <text id="fanStop" x="266" y="99" fill="#EF4444" font-size="10" font-weight="700">STOP</text>
         </svg>
 
         <div class="result-grid">
@@ -463,7 +535,7 @@
           <div class="res-box"><div class="res-lbl">3R Target</div><div id="out3R" class="res-val up">$157.40</div></div>
         </div>
         <div style="text-align:center; font-size:12px; color:var(--muted); margin-top:10px;">
-          Suggested Position Size: <strong id="outShares" style="color:var(--text);">39 shares</strong> (Risk per share: <span id="outRps">$6.30</span>)
+          Suggested Size: <strong id="outShares" style="color:var(--text);">39 shares</strong> (Risk/sh: <span id="outRps">$6.30</span>)
         </div>
       </div>
 
@@ -474,21 +546,32 @@
           <span id="analystSub" style="font-size:11px; color:var(--muted);">Consensus Rating</span>
         </div>
         <div class="gauge-wrap">
-          <svg viewBox="0 0 220 120" width="200" height="110">
-            <path d="M 20 105 A 90 90 0 0 1 56 33" fill="none" stroke="#EF4444" stroke-width="14"/>
-            <path d="M 59 31 A 90 90 0 0 1 108 15" fill="none" stroke="#F59E0B" stroke-width="14"/>
-            <path d="M 112 15 A 90 90 0 0 1 161 31" fill="none" stroke="#EAB308" stroke-width="14"/>
-            <path d="M 164 33 A 90 90 0 0 1 200 105" fill="none" stroke="#10B981" stroke-width="14"/>
-            <line id="analystNeedle" x1="110" y1="105" x2="178" y2="55" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
-            <circle cx="110" cy="105" r="6" fill="#FFFFFF"/>
+          <svg viewBox="0 0 220 118" width="200" height="108">
+            <path d="M 20 104 A 90 90 0 0 1 56 32" fill="none" stroke="#EF4444" stroke-width="14"/>
+            <path d="M 59 30 A 90 90 0 0 1 108 14" fill="none" stroke="#F59E0B" stroke-width="14"/>
+            <path d="M 112 14 A 90 90 0 0 1 161 30" fill="none" stroke="#EAB308" stroke-width="14"/>
+            <path d="M 164 32 A 90 90 0 0 1 200 104" fill="none" stroke="#10B981" stroke-width="14"/>
+            <line id="analystNeedle" x1="110" y1="104" x2="176" y2="54" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="110" cy="104" r="6" fill="#FFFFFF"/>
           </svg>
           <div class="gauge-label up" id="analystVerdict" style="font-size:18px;">Buy</div>
         </div>
         <div style="margin-top:8px;">
-          <div class="bar-row"><span class="bar-name">Strong Buy</span><div class="bar-track"><div class="bar-fill" style="width:38%; background:#10B981;"></div></div><span class="bar-pct">38%</span></div>
-          <div class="bar-row"><span class="bar-name">Buy</span><div class="bar-track"><div class="bar-fill" style="width:48%; background:#4ADE80;"></div></div><span class="bar-pct">48%</span></div>
-          <div class="bar-row"><span class="bar-name">Hold</span><div class="bar-track"><div class="bar-fill" style="width:14%; background:#EAB308;"></div></div><span class="bar-pct">14%</span></div>
-          <div class="bar-row"><span class="bar-name">Sell</span><div class="bar-track"><div class="bar-fill" style="width:0%; background:#EF4444;"></div></div><span class="bar-pct">0%</span></div>
+          <div class="bar-row"><span class="bar-name">Strong Buy</span><div class="bar-track"><div id="barSB" class="bar-fill" style="width:38%; background:#10B981;"></div></div><span id="pctSB" class="bar-pct">38%</span></div>
+          <div class="bar-row"><span class="bar-name">Buy</span><div class="bar-track"><div id="barB" class="bar-fill" style="width:48%; background:#4ADE80;"></div></div><span id="pctB" class="bar-pct">48%</span></div>
+          <div class="bar-row"><span class="bar-name">Hold</span><div class="bar-track"><div id="barH" class="bar-fill" style="width:14%; background:#EAB308;"></div></div><span id="pctH" class="bar-pct">14%</span></div>
+          <div class="bar-row"><span class="bar-name">Sell</span><div class="bar-track"><div id="barS" class="bar-fill" style="width:0%; background:#EF4444;"></div></div><span id="pctS" class="bar-pct">0%</span></div>
+        </div>
+      </div>
+
+      <!-- Why It's Moving (News) -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Why It's Moving (Latest News)</div>
+          <span style="font-size:11px; color:var(--muted);">Catalysts</span>
+        </div>
+        <div id="tickerNews">
+          <div style="font-size:12px; color:var(--muted);">Add your free Finnhub key in the Floor tab to pull live headlines for this ticker.</div>
         </div>
       </div>
 
@@ -496,13 +579,13 @@
       <div class="card">
         <div class="card-head">
           <div class="card-title">Straight Calls / Puts Checklist</div>
-          <span style="font-size:11px; color:var(--cyan); font-weight:700;">30–45 DTE</span>
+          <span id="checkScore" style="font-size:11px; color:var(--amber); font-weight:800;">0 / 5</span>
         </div>
-        <label class="check-item"><input type="checkbox"/> Price respects 20 EMA / 50 SMA trend</label>
-        <label class="check-item"><input type="checkbox"/> No earnings report within next 15 days</label>
-        <label class="check-item"><input type="checkbox"/> Expiration is 30–45 DTE (avoid weekly theta decay)</label>
-        <label class="check-item"><input type="checkbox"/> Liquid option chain (tight bid/ask spread)</label>
-        <label class="check-item"><input type="checkbox"/> Outside early-morning ET chop window</label>
+        <label class="check-item"><input type="checkbox" class="opt-chk" onchange="updateChecklist()"/> Price respects 20 EMA / 50 SMA trend</label>
+        <label class="check-item"><input type="checkbox" class="opt-chk" onchange="updateChecklist()"/> No earnings report within next 15 days</label>
+        <label class="check-item"><input type="checkbox" class="opt-chk" onchange="updateChecklist()"/> Expiration is 30–45 DTE (avoid weekly theta decay)</label>
+        <label class="check-item"><input type="checkbox" class="opt-chk" onchange="updateChecklist()"/> Liquid option chain (tight bid/ask spread)</label>
+        <label class="check-item"><input type="checkbox" class="opt-chk" onchange="updateChecklist()"/> Outside early-morning ET chop window</label>
       </div>
     </div>
 
@@ -511,10 +594,10 @@
       <div class="card">
         <div class="card-head">
           <div class="card-title">Friends Trading Floor</div>
-          <span style="font-size:11px; color:var(--muted);">Private Notes</span>
+          <span style="font-size:11px; color:var(--muted);">Setup Notes</span>
         </div>
         <div class="input-row">
-          <input id="postInput" type="text" placeholder="Drop a setup (e.g. AMD 20 EMA bounce, 35 DTE calls)..." />
+          <input id="postInput" type="text" placeholder="Drop a setup (e.g. AMD 20 EMA bounce, 35 DTE calls)..." onkeydown="if(event.key==='Enter') addPost()" />
           <button class="btn" onclick="addPost()">Post</button>
         </div>
         <div id="postsList"></div>
@@ -525,8 +608,8 @@
           <div class="card-title">Live Market Data (Free BYOK)</div>
           <span style="font-size:11px; color:var(--cyan);">Finnhub API</span>
         </div>
-        <p style="font-size:12px; color:var(--muted); margin:0 0 10px; line-height:1.4;">
-          Paste a free Finnhub API key below to switch your Watchlist quotes from Demo Data to live prices. Your key stays strictly on your own device.
+        <p style="font-size:12px; color:var(--muted); margin:0 0 10px; line-height:1.45;">
+          Paste your free <strong>finnhub.io</strong> API key below to unlock live SPY/QQQ/IWM quotes, live Watchlist prices, live Analyst Gauges, and company news. Stored strictly on your device.
         </p>
         <div class="input-row">
           <input id="finnhubKey" type="password" placeholder="Paste free Finnhub API key..." />
@@ -575,9 +658,10 @@
 
     let watchlist = JSON.parse(localStorage.getItem('scc_watchlist') || 'null') || DEFAULT_WATCHLIST;
     let posts = JSON.parse(localStorage.getItem('scc_posts') || 'null') || [
-      { user: 'Command Center', time: 'Today', text: 'Welcome to the Friends Floor! Drop your 20 EMA / 50 SMA setups here.' }
+      { user: 'Command Center', time: 'Today', text: 'Welcome to Version 2! Tap any stock to load its live 20 EMA / 50 SMA chart and ATR Stop Finder.' }
     ];
     let direction = 'long';
+    let activeSymbol = 'NVDA';
 
     // --- Tab Switching ---
     function switchTab(name, btn) {
@@ -585,12 +669,38 @@
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('tab-' + name).classList.add('active');
       if (btn) btn.classList.add('active');
+      if (name === 'risk' && !document.getElementById('tv_chart_container').innerHTML) {
+        loadTradingViewChart(activeSymbol);
+      }
+    }
+
+    // --- TradingView Chart (20 EMA + 50 SMA) ---
+    function loadTradingViewChart(sym) {
+      const container = document.getElementById('tv_chart_container');
+      container.innerHTML = '';
+      if (typeof TradingView === 'undefined') return;
+      new TradingView.widget({
+        autosize: true,
+        symbol: sym,
+        interval: "D",
+        timezone: "America/New_York",
+        theme: "dark",
+        style: "1",
+        locale: "en",
+        toolbar_bg: "#0B0F17",
+        enable_publishing: false,
+        hide_top_toolbar: true,
+        hide_legend: false,
+        save_image: false,
+        container_id: "tv_chart_container",
+        studies: ["MAExp@tv-basicstudies", "MASimple@tv-basicstudies"]
+      });
     }
 
     // --- Sparkline SVG ---
     function sparkSVG(pts, isUp) {
       const color = isUp ? '#10B981' : '#EF4444';
-      return `<svg width="64" height="28" viewBox="0 0 64 28">
+      return `<svg width="62" height="26" viewBox="0 0 64 28">
         <polyline fill="none" stroke="${color}" stroke-width="2" points="${pts || '0,18 15,15 30,12 45,14 60,6'}"/>
       </svg>`;
     }
@@ -647,16 +757,8 @@
       let item = { sym, name: 'Watchlist Stock', px: 100.00, chg: '+0.00%', up: true, earnDays: null };
       const key = localStorage.getItem('scc_finnhub_key');
       if (key) {
-        try {
-          const res = await fetch(`https://finnhub.io/api/v1/quote?symbol=${sym}&token=${key}`);
-          const q = await res.json();
-          if (q && q.c) {
-            const pct = q.dp || 0;
-            item.px = q.c;
-            item.chg = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%';
-            item.up = pct >= 0;
-          }
-        } catch (e) {}
+        const q = await fetchQuote(sym, key);
+        if (q) { item.px = q.c; item.chg = q.chg; item.up = q.up; }
       }
       watchlist.unshift(item);
       input.value = '';
@@ -668,14 +770,35 @@
       renderWatchlist();
     }
 
-    // --- Stop Finder & ATR Math ---
-    function openInStopFinder(sym, px) {
-      document.getElementById('riskTickerBadge').textContent = sym;
-      document.getElementById('entryPx').value = Number(px).toFixed(2);
-      document.getElementById('atrVal').value = (Number(px) * 0.03).toFixed(2);
+    // --- Stop Finder, Chart, Analyst Gauge & News ---
+    async function openInStopFinder(sym, px) {
+      activeSymbol = sym.toUpperCase();
+      document.getElementById('riskTickerBadge').textContent = activeSymbol;
+      document.getElementById('searchSymbol').value = activeSymbol;
+
+      const key = localStorage.getItem('scc_finnhub_key');
+      let livePrice = Number(px) || 100;
+
+      if (key) {
+        const q = await fetchQuote(activeSymbol, key);
+        if (q) livePrice = q.c;
+        fetchAnalystAndNews(activeSymbol, key);
+      }
+
+      document.getElementById('liveTickerPx').textContent = '$' + livePrice.toFixed(2);
+      document.getElementById('entryPx').value = livePrice.toFixed(2);
+      document.getElementById('atrVal').value = (livePrice * 0.03).toFixed(2);
       calcATR();
+
       const riskBtn = document.querySelectorAll('.nav-btn')[2];
       switchTab('risk', riskBtn);
+      loadTradingViewChart(activeSymbol);
+    }
+
+    function loadFromSearch() {
+      const val = document.getElementById('searchSymbol').value.trim().toUpperCase();
+      if (!val) return;
+      openInStopFinder(val, 100);
     }
 
     function setDirection(dir) {
@@ -709,6 +832,132 @@
       document.getElementById('fanStop').textContent = '$' + Math.max(0, stop).toFixed(0);
     }
 
+    function updateChecklist() {
+      const checked = document.querySelectorAll('.opt-chk:checked').length;
+      const el = document.getElementById('checkScore');
+      el.textContent = checked === 5 ? '5 / 5 READY' : `${checked} / 5`;
+      el.style.color = checked === 5 ? '#10B981' : '#F59E0B';
+    }
+
+    // --- Live Finnhub Helpers ---
+    async function fetchQuote(sym, key) {
+      try {
+        const res = await fetch(`https://finnhub.io/api/v1/quote?symbol=${sym}&token=${key}`);
+        const q = await res.json();
+        if (q && q.c) {
+          const pct = q.dp || 0;
+          return { c: q.c, dp: pct, chg: (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%', up: pct >= 0 };
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    async function fetchAnalystAndNews(sym, key) {
+      // 1. Analyst Recommendations
+      try {
+        const res = await fetch(`https://finnhub.io/api/v1/stock/recommendation?symbol=${sym}&token=${key}`);
+        const data = await res.json();
+        if (data && data.length > 0) {
+          const latest = data[0];
+          const total = latest.strongBuy + latest.buy + latest.hold + latest.sell + latest.strongSell;
+          if (total > 0) {
+            const sb = Math.round((latest.strongBuy / total) * 100);
+            const b = Math.round((latest.buy / total) * 100);
+            const h = Math.round((latest.hold / total) * 100);
+            const s = Math.round(((latest.sell + latest.strongSell) / total) * 100);
+
+            document.getElementById('barSB').style.width = sb + '%';
+            document.getElementById('pctSB').textContent = sb + '%';
+            document.getElementById('barB').style.width = b + '%';
+            document.getElementById('pctB').textContent = b + '%';
+            document.getElementById('barH').style.width = h + '%';
+            document.getElementById('pctH').textContent = h + '%';
+            document.getElementById('barS').style.width = s + '%';
+            document.getElementById('pctS').textContent = s + '%';
+
+            // Calculate score 0 to 100 for gauge needle
+            const score = ((latest.strongBuy * 100) + (latest.buy * 75) + (latest.hold * 50) + (latest.sell * 25)) / total;
+            const angleRad = Math.PI * (1 - score / 100);
+            const nx = 110 + 75 * Math.cos(angleRad);
+            const ny = 104 - 75 * Math.sin(angleRad);
+            document.getElementById('analystNeedle').setAttribute('x2', nx.toFixed(1));
+            document.getElementById('analystNeedle').setAttribute('y2', ny.toFixed(1));
+
+            const verdict = score >= 75 ? 'Strong Buy' : score >= 58 ? 'Buy' : score >= 42 ? 'Hold' : 'Sell';
+            const vEl = document.getElementById('analystVerdict');
+            vEl.textContent = verdict;
+            vEl.className = 'gauge-label ' + (score >= 58 ? 'up' : score >= 42 ? 'warn' : 'down');
+            document.getElementById('analystSub').textContent = `Based on ${total} ratings`;
+          }
+        }
+      } catch (e) {}
+
+      // 2. Company News (Last 7 days)
+      try {
+        const to = new Date().toISOString().split('T')[0];
+        const from = new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0];
+        const res = await fetch(`https://finnhub.io/api/v1/company-news?symbol=${sym}&from=${from}&to=${to}&token=${key}`);
+        const news = await res.json();
+        const box = document.getElementById('tickerNews');
+        if (Array.isArray(news) && news.length > 0) {
+          box.innerHTML = news.slice(0, 3).map(n => `
+            <a class="news-item" href="${n.url}" target="_blank" rel="noopener">
+              <div class="news-title">${n.headline}</div>
+              <div class="news-meta">${n.source}</div>
+            </a>
+          `).join('');
+        } else {
+          box.innerHTML = `<div style="font-size:12px; color:var(--muted);">No recent headlines found for ${sym}.</div>`;
+        }
+      } catch (e) {}
+    }
+
+    async function refreshAllLive() {
+      const key = localStorage.getItem('scc_finnhub_key');
+      const pill = document.getElementById('modePill');
+      if (!key) { alert('Paste your free Finnhub API key in the Floor tab to enable live sync.'); return; }
+      pill.textContent = '● LIVE DATA';
+      pill.classList.add('live');
+
+      // Update Indices
+      let spyChg = 0;
+      for (const idx of ['SPY', 'QQQ', 'IWM']) {
+        const q = await fetchQuote(idx, key);
+        if (q) {
+          document.getElementById('px-' + idx).textContent = q.c.toFixed(2);
+          const chgEl = document.getElementById('chg-' + idx);
+          chgEl.textContent = q.chg;
+          chgEl.className = q.up ? 'up' : 'down';
+          if (idx === 'SPY') spyChg = q.dp;
+        }
+      }
+
+      // Dynamic Traffic Light from SPY
+      const banner = document.getElementById('trafficBanner');
+      const txt = document.getElementById('trafficText');
+      const tag = document.getElementById('trafficTag');
+      banner.className = 'traffic-banner';
+      if (spyChg >= 0.25) {
+        txt.innerHTML = '<strong>GREEN LIGHT</strong> — Pullbacks to 20 EMA active';
+        tag.textContent = 'TREND FRIENDLY'; tag.style.color = '#10B981';
+      } else if (spyChg <= -0.75) {
+        banner.classList.add('red');
+        txt.innerHTML = '<strong>RED LIGHT</strong> — Risk-off tape, protect capital';
+        tag.textContent = 'DEFENSIVE'; tag.style.color = '#EF4444';
+      } else {
+        banner.classList.add('yellow');
+        txt.innerHTML = '<strong>YELLOW LIGHT</strong> — Choppy tape, be selective';
+        tag.textContent = 'CAUTION'; tag.style.color = '#F59E0B';
+      }
+
+      // Update Watchlist
+      for (let item of watchlist) {
+        const q = await fetchQuote(item.sym, key);
+        if (q) { item.px = q.c; item.chg = q.chg; item.up = q.up; }
+      }
+      renderWatchlist();
+    }
+
     // --- Friends Floor & API Key ---
     function renderPosts() {
       document.getElementById('postsList').innerHTML = posts.map(p => `
@@ -729,33 +978,12 @@
       renderPosts();
     }
 
-    async function refreshLiveWatchlist() {
-      const key = localStorage.getItem('scc_finnhub_key');
-      const pill = document.getElementById('modePill');
-      if (!key) return;
-      pill.textContent = '● LIVE DATA';
-      pill.classList.add('live');
-      for (let item of watchlist) {
-        try {
-          const res = await fetch(`https://finnhub.io/api/v1/quote?symbol=${item.sym}&token=${key}`);
-          const q = await res.json();
-          if (q && q.c) {
-            const pct = q.dp || 0;
-            item.px = q.c;
-            item.chg = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%';
-            item.up = pct >= 0;
-          }
-        } catch (e) {}
-      }
-      renderWatchlist();
-    }
-
     function saveApiKey() {
       const key = document.getElementById('finnhubKey').value.trim();
       if (!key) return;
       localStorage.setItem('scc_finnhub_key', key);
-      alert('Finnhub key saved! Pulling live watchlist quotes now.');
-      refreshLiveWatchlist();
+      alert('Finnhub key saved! Syncing live quotes, analyst ratings, and news.');
+      refreshAllLive();
     }
 
     // --- Init ---
@@ -765,7 +993,7 @@
     renderPosts();
     if (localStorage.getItem('scc_finnhub_key')) {
       document.getElementById('finnhubKey').value = localStorage.getItem('scc_finnhub_key');
-      refreshLiveWatchlist();
+      refreshAllLive();
     }
   </script>
 </body>
