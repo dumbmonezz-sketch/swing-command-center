@@ -166,6 +166,7 @@
       padding: 6px 0;
       border-bottom: 1px solid rgba(31, 41, 55, 0.6);
       color: var(--text);
+      cursor: pointer;
     }
     .sector-row:last-child { border-bottom: none; }
 
@@ -418,7 +419,7 @@
     <div class="topbar">
       <div class="brand">SWING <span>COMMAND</span></div>
       <div class="top-actions">
-        <button class="icon-btn" onclick="refreshAllLive()" title="Refresh Live Quotes">↻ Sync</button>
+        <button id="syncBtn" class="icon-btn" onclick="refreshAllLive()" title="Refresh Live Quotes">↻ Sync</button>
         <div id="modePill" class="mode-pill">DEMO DATA</div>
       </div>
     </div>
@@ -478,24 +479,20 @@
         </div>
       </div>
 
-      <!-- Sector Strength -->
+      <!-- Live Sector Rotation -->
       <div class="card">
         <div class="card-head">
-          <div class="card-title">5-Day Sector Rotation</div>
-          <span style="font-size:11px; color:var(--muted);">Top 3 / Bottom 3</span>
+          <div class="card-title">Live Sector Rotation</div>
+          <span id="sectorStatus" style="font-size:11px; color:var(--muted);">Top 3 / Bottom 3</span>
         </div>
         <div class="sector-cols">
           <div>
             <div style="font-size:11px; color:var(--green); font-weight:700; margin-bottom:4px;">LEADERS</div>
-            <div class="sector-row"><span>XLK (Tech)</span><span class="up">+3.4%</span></div>
-            <div class="sector-row"><span>XLC (Comm)</span><span class="up">+2.6%</span></div>
-            <div class="sector-row"><span>XLI (Ind)</span><span class="up">+1.9%</span></div>
+            <div id="sectorLeaders"></div>
           </div>
           <div>
             <div style="font-size:11px; color:var(--red); font-weight:700; margin-bottom:4px;">LAGGARDS</div>
-            <div class="sector-row"><span>XLE (Energy)</span><span class="down">-2.1%</span></div>
-            <div class="sector-row"><span>XLU (Util)</span><span class="down">-1.3%</span></div>
-            <div class="sector-row"><span>XLRE (REIT)</span><span class="down">-0.8%</span></div>
+            <div id="sectorLaggards"></div>
           </div>
         </div>
       </div>
@@ -652,7 +649,6 @@
 
     <!-- TAB 4: ACTIVE SWING TRACKER -->
     <div id="tab-swings" class="screen">
-      <!-- Stats Summary -->
       <div class="card">
         <div class="card-head">
           <div class="card-title">Swing Performance</div>
@@ -665,7 +661,6 @@
         </div>
       </div>
 
-      <!-- Add Swing Form -->
       <div class="card">
         <div class="card-head">
           <div class="card-title">Log New Swing</div>
@@ -708,7 +703,6 @@
         <button class="btn" style="width:100%;" onclick="addSwing()">+ Save Active Swing</button>
       </div>
 
-      <!-- Open / Closed Toggle -->
       <div class="card">
         <div class="pill-row">
           <button id="swTabOpen" class="pill-btn active" onclick="renderSwings('open')">Open Swings</button>
@@ -738,7 +732,7 @@
           <span style="font-size:11px; color:var(--cyan);">Finnhub API</span>
         </div>
         <p style="font-size:12px; color:var(--muted); margin:0 0 10px; line-height:1.45;">
-          Paste your free <strong>finnhub.io</strong> API key below to unlock live SPY/QQQ/IWM quotes, live Watchlist &amp; Active Swing prices, live Analyst Gauges, and company news. Stored strictly on your device.
+          Paste your free <strong>finnhub.io</strong> API key below to unlock live SPY/QQQ/IWM quotes, live 11-Sector Rotation, Auto-Earnings warnings, live Watchlist &amp; Swing prices, Analyst Gauges, and company news. Stored strictly on your device.
         </p>
         <div class="input-row">
           <input id="finnhubKey" type="password" placeholder="Paste free Finnhub API key..." />
@@ -758,6 +752,21 @@
   </div>
 
   <script>
+    // --- Sector ETFs ---
+    const SECTOR_ETFS = [
+      { sym: 'XLK', label: 'XLK (Tech)', dp: 3.4, px: 235 },
+      { sym: 'XLC', label: 'XLC (Comm)', dp: 2.6, px: 98 },
+      { sym: 'XLI', label: 'XLI (Ind)', dp: 1.9, px: 138 },
+      { sym: 'XLF', label: 'XLF (Fin)', dp: 1.1, px: 49 },
+      { sym: 'XLY', label: 'XLY (Disc)', dp: 0.9, px: 225 },
+      { sym: 'XLV', label: 'XLV (Hlth)', dp: 0.4, px: 145 },
+      { sym: 'XLP', label: 'XLP (Stpl)', dp: 0.1, px: 81 },
+      { sym: 'XLB', label: 'XLB (Mat)', dp: -0.3, px: 90 },
+      { sym: 'XLRE', label: 'XLRE (REIT)', dp: -0.8, px: 42 },
+      { sym: 'XLU', label: 'XLU (Util)', dp: -1.3, px: 78 },
+      { sym: 'XLE', label: 'XLE (Energy)', dp: -2.1, px: 88 }
+    ];
+
     // --- Demo Data ---
     const MOVERS = {
       gainers: [
@@ -779,17 +788,17 @@
     };
 
     const DEFAULT_WATCHLIST = [
-      { sym: 'NVDA', name: 'NVIDIA Corp', px: 138.50, chg: '+2.41%', up: true, earnDays: 42 },
-      { sym: 'AMD', name: 'Advanced Micro', px: 124.80, chg: '+1.85%', up: true, earnDays: 11 },
-      { sym: 'GOOGL', name: 'Alphabet Inc', px: 192.30, chg: '+1.12%', up: true, earnDays: 38 },
-      { sym: 'BA', name: 'Boeing Co', px: 176.40, chg: '-0.85%', up: false, earnDays: 9 },
+      { sym: 'NVDA', name: 'NVIDIA Corp', px: 138.50, chg: '+2.41%', up: true, earnDays: null },
+      { sym: 'AMD', name: 'Advanced Micro', px: 124.80, chg: '+1.85%', up: true, earnDays: null },
+      { sym: 'GOOGL', name: 'Alphabet Inc', px: 192.30, chg: '+1.12%', up: true, earnDays: null },
+      { sym: 'BA', name: 'Boeing Co', px: 176.40, chg: '-0.85%', up: false, earnDays: null },
       { sym: 'GLD', name: 'SPDR Gold Trust', px: 242.10, chg: '+0.65%', up: true, earnDays: null }
     ];
 
     let watchlist = JSON.parse(localStorage.getItem('scc_watchlist') || 'null') || DEFAULT_WATCHLIST;
     let swings = JSON.parse(localStorage.getItem('scc_swings') || 'null') || [];
     let posts = JSON.parse(localStorage.getItem('scc_posts') || 'null') || [
-      { user: 'Command Center', time: 'Today', text: 'Version 3 is live! Use the Swings tab or tap "+ Log Active Swing" in Stop Finder to track open trades.' }
+      { user: 'Command Center', time: 'Today', text: 'Version 4 is live! Sector Rotation and Watchlist Earnings Warnings now sync automatically with your Finnhub key.' }
     ];
     let direction = 'long';
     let activeSymbol = 'NVDA';
@@ -805,6 +814,22 @@
         loadTradingViewChart(activeSymbol);
       }
       if (name === 'swings') renderSwings(swingFilter);
+    }
+
+    // --- Render Live Sectors ---
+    function renderSectors(list) {
+      const sorted = [...list].sort((a, b) => b.dp - a.dp);
+      const leaders = sorted.slice(0, 3);
+      const laggards = sorted.slice(-3).reverse();
+
+      const rowHTML = s => `
+        <div class="sector-row" onclick="openInStopFinder('${s.sym}', ${s.px || 100})">
+          <span>${s.label}</span>
+          <span class="${s.dp >= 0 ? 'up' : 'down'}">${s.dp >= 0 ? '+' : ''}${s.dp.toFixed(2)}%</span>
+        </div>
+      `;
+      document.getElementById('sectorLeaders').innerHTML = leaders.map(rowHTML).join('');
+      document.getElementById('sectorLaggards').innerHTML = laggards.map(rowHTML).join('');
     }
 
     // --- TradingView Chart (20 EMA + 50 SMA) ---
@@ -859,23 +884,29 @@
     // --- Watchlist ---
     function renderWatchlist() {
       document.getElementById('watchCount').textContent = `${watchlist.length} / 20`;
-      document.getElementById('watchlistContainer').innerHTML = watchlist.map((s, i) => `
-        <div class="stock-row">
-          <div class="stock-left" onclick="openInStopFinder('${s.sym}', ${s.px})">
-            <div class="ticker">${s.sym}</div>
-            <div class="company">${s.name}</div>
-            ${s.earnDays !== null && s.earnDays <= 15 ? `<div class="earn-badge">⚠ Earnings in ${s.earnDays}d</div>` : ''}
-          </div>
-          <div onclick="openInStopFinder('${s.sym}', ${s.px})">${sparkSVG(null, s.up)}</div>
-          <div style="display:flex; align-items:center; gap:6px;">
-            <div class="stock-right" onclick="openInStopFinder('${s.sym}', ${s.px})">
-              <div style="font-weight:800;">$${Number(s.px).toFixed(2)}</div>
-              <div class="chg-badge ${s.up ? 'up' : 'down'}">${s.chg}</div>
+      document.getElementById('watchlistContainer').innerHTML = watchlist.map((s, i) => {
+        let earnHTML = '';
+        if (s.earnDays !== null && s.earnDays >= 0 && s.earnDays <= 15) {
+          earnHTML = `<div class="earn-badge">⚠ ${s.earnDays === 0 ? 'Earnings TODAY' : 'Earnings in ' + s.earnDays + 'd'}</div>`;
+        }
+        return `
+          <div class="stock-row">
+            <div class="stock-left" onclick="openInStopFinder('${s.sym}', ${s.px})">
+              <div class="ticker">${s.sym}</div>
+              <div class="company">${s.name}</div>
+              ${earnHTML}
             </div>
-            <button class="btn-del" onclick="removeTicker(${i})">✕</button>
+            <div onclick="openInStopFinder('${s.sym}', ${s.px})">${sparkSVG(null, s.up)}</div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <div class="stock-right" onclick="openInStopFinder('${s.sym}', ${s.px})">
+                <div style="font-weight:800;">$${Number(s.px).toFixed(2)}</div>
+                <div class="chg-badge ${s.up ? 'up' : 'down'}">${s.chg}</div>
+              </div>
+              <button class="btn-del" onclick="removeTicker(${i})">✕</button>
+            </div>
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
       localStorage.setItem('scc_watchlist', JSON.stringify(watchlist));
     }
 
@@ -895,6 +926,7 @@
       watchlist.unshift(item);
       input.value = '';
       renderWatchlist();
+      if (key) syncEarnings(key);
     }
 
     function removeTicker(idx) {
@@ -1061,7 +1093,6 @@
       const openList = swings.filter(s => s.status === 'open');
       const closedList = swings.filter(s => s.status === 'closed');
 
-      // Update Stats
       document.getElementById('statOpen').textContent = openList.length;
       if (closedList.length > 0) {
         let wins = 0, totalPnl = 0;
@@ -1094,7 +1125,6 @@
         const pct = s.entry > 0 ? ((px - s.entry) / s.entry * 100 * (s.type === 'PUT' ? -1 : 1)) : 0;
         const isUp = pnl >= 0;
 
-        // Progress bar from Stop (0%) to Target (100%)
         let prog = 50;
         const span = s.target - s.stop;
         if (Math.abs(span) > 0.0001) {
@@ -1147,6 +1177,32 @@
         }
       } catch (e) {}
       return null;
+    }
+
+    async function syncEarnings(key) {
+      try {
+        const now = new Date();
+        const from = now.toISOString().split('T')[0];
+        const to = new Date(now.getTime() + 16 * 86400000).toISOString().split('T')[0];
+        const res = await fetch(`https://finnhub.io/api/v1/calendar/earnings?from=${from}&to=${to}&token=${key}`);
+        const data = await res.json();
+        if (data && Array.isArray(data.earningsCalendar)) {
+          const earnMap = {};
+          const todayMs = new Date(from).getTime();
+          data.earningsCalendar.forEach(e => {
+            if (e.symbol && e.date) {
+              const diffDays = Math.round((new Date(e.date).getTime() - todayMs) / 86400000);
+              if (diffDays >= 0 && (earnMap[e.symbol] === undefined || diffDays < earnMap[e.symbol])) {
+                earnMap[e.symbol] = diffDays;
+              }
+            }
+          });
+          watchlist.forEach(item => {
+            item.earnDays = earnMap[item.sym] !== undefined ? earnMap[item.sym] : null;
+          });
+          renderWatchlist();
+        }
+      } catch (e) {}
     }
 
     async function fetchAnalystAndNews(sym, key) {
@@ -1209,12 +1265,16 @@
     async function refreshAllLive() {
       const key = localStorage.getItem('scc_finnhub_key');
       const pill = document.getElementById('modePill');
+      const syncBtn = document.getElementById('syncBtn');
       if (!key) { alert('Paste your free Finnhub API key in the Floor tab to enable live sync.'); return; }
+
+      syncBtn.textContent = '↻ ...';
       pill.textContent = '● LIVE DATA';
       pill.classList.add('live');
 
+      // 1. Indices
       let spyChg = 0;
-      for (const idx of ['SPY', 'QQQ', 'IWM']) {
+      await Promise.all(['SPY', 'QQQ', 'IWM'].map(async idx => {
         const q = await fetchQuote(idx, key);
         if (q) {
           document.getElementById('px-' + idx).textContent = q.c.toFixed(2);
@@ -1223,7 +1283,7 @@
           chgEl.className = q.up ? 'up' : 'down';
           if (idx === 'SPY') spyChg = q.dp;
         }
-      }
+      }));
 
       const banner = document.getElementById('trafficBanner');
       const txt = document.getElementById('trafficText');
@@ -1242,20 +1302,34 @@
         tag.textContent = 'CAUTION'; tag.style.color = '#F59E0B';
       }
 
-      for (let item of watchlist) {
+      // 2. Live 11-Sector Rotation
+      let sectorsUpdated = false;
+      await Promise.all(SECTOR_ETFS.map(async sec => {
+        const q = await fetchQuote(sec.sym, key);
+        if (q) { sec.dp = q.dp; sec.px = q.c; sectorsUpdated = true; }
+      }));
+      if (sectorsUpdated) {
+        renderSectors(SECTOR_ETFS);
+        document.getElementById('sectorStatus').textContent = '● Live Today';
+        document.getElementById('sectorStatus').style.color = '#10B981';
+      }
+
+      // 3. Watchlist Quotes + Auto-Earnings
+      await Promise.all(watchlist.map(async item => {
         const q = await fetchQuote(item.sym, key);
         if (q) { item.px = q.c; item.chg = q.chg; item.up = q.up; }
-      }
+      }));
       renderWatchlist();
+      syncEarnings(key);
 
-      for (let sw of swings) {
-        if (sw.status === 'open') {
-          const q = await fetchQuote(sw.sym, key);
-          if (q) sw.livePx = q.c;
-        }
-      }
+      // 4. Active Swings Quotes
+      await Promise.all(swings.filter(s => s.status === 'open').map(async sw => {
+        const q = await fetchQuote(sw.sym, key);
+        if (q) sw.livePx = q.c;
+      }));
       saveSwings();
       renderSwings(swingFilter);
+      syncBtn.textContent = '↻ Sync';
     }
 
     // --- Friends Floor & API Key ---
@@ -1282,11 +1356,12 @@
       const key = document.getElementById('finnhubKey').value.trim();
       if (!key) return;
       localStorage.setItem('scc_finnhub_key', key);
-      alert('Finnhub key saved! Syncing live quotes, swings, analyst ratings, and news.');
+      alert('Finnhub key saved! Syncing live quotes, sectors, earnings, and swings.');
       refreshAllLive();
     }
 
     // --- Init ---
+    renderSectors(SECTOR_ETFS);
     renderMovers('gainers');
     renderWatchlist();
     calcATR();
