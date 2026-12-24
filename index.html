@@ -10,6 +10,7 @@
   <title>Swing Command Center</title>
   <link rel="manifest" href="manifest.json" />
   <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #0B0F17;
@@ -221,7 +222,7 @@
     }
 
     /* Inputs & Buttons */
-    .input-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .input-row { display: flex; gap: 8px; margin-bottom: 10px; }
     input, select {
       width: 100%;
       background: var(--bg);
@@ -379,8 +380,20 @@
       padding: 10px 12px;
       margin-bottom: 8px;
     }
-    .post-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
-    .post-body { font-size: 13px; line-height: 1.4; color: var(--text); }
+    .post-meta { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+    .post-body { font-size: 13px; line-height: 1.45; color: var(--text); }
+    .ticker-pill {
+      display: inline-block;
+      background: var(--cyan-bg);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 5px;
+      margin-left: 6px;
+      cursor: pointer;
+    }
 
     /* Bottom Navigation (5 Tabs) */
     .bottom-nav {
@@ -536,7 +549,7 @@
         </div>
       </div>
 
-      <!-- Live TradingView Chart -->
+      <!-- Live TradingView Chart (20 EMA Cyan + 50 SMA Amber) -->
       <div class="card">
         <div class="card-head">
           <div class="card-title"><span id="riskTickerBadge" style="color:var(--cyan);">NVDA</span> • 20 EMA &amp; 50 SMA Chart</div>
@@ -712,29 +725,59 @@
       </div>
     </div>
 
-    <!-- TAB 5: FRIENDS FLOOR & LIVE KEYS -->
+    <!-- TAB 5: FRIENDS FLOOR (LIVE SUPABASE) & LIVE KEYS -->
     <div id="tab-floor" class="screen">
       <div class="card">
         <div class="card-head">
           <div class="card-title">Friends Trading Floor</div>
-          <span style="font-size:11px; color:var(--muted);">Setup Notes</span>
+          <span id="floorStatus" class="mode-pill">LOCAL ONLY</span>
+        </div>
+        <div class="calc-grid" style="margin-bottom:8px;">
+          <div class="field">
+            <label>Your Display Name</label>
+            <input id="traderName" type="text" placeholder="e.g. Henry" onchange="saveTraderName()" />
+          </div>
+          <div class="field">
+            <label>Ticker Tag (Optional)</label>
+            <input id="postTicker" type="text" placeholder="e.g. NVDA" style="text-transform:uppercase;" />
+          </div>
         </div>
         <div class="input-row">
-          <input id="postInput" type="text" placeholder="Drop a setup (e.g. AMD 20 EMA bounce, 35 DTE calls)..." onkeydown="if(event.key==='Enter') addPost()" />
-          <button class="btn" onclick="addPost()">Post</button>
+          <input id="postInput" type="text" placeholder="Drop a setup (e.g. 20 EMA bounce, 35 DTE calls)..." onkeydown="if(event.key==='Enter') addPost()" />
+          <button id="postBtn" class="btn" onclick="addPost()">Post</button>
         </div>
         <div id="postsList"></div>
       </div>
 
+      <!-- Supabase Connection Card -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Live Floor Database (Supabase)</div>
+          <span style="font-size:11px; color:var(--cyan);">Real-Time Sync</span>
+        </div>
+        <p style="font-size:12px; color:var(--muted); margin:0 0 10px; line-height:1.45;">
+          Connect your free <strong>Supabase</strong> project below (or paste into <code>index.html</code> so your friends connect automatically).
+        </p>
+        <div class="field" style="margin-bottom:8px;">
+          <label>Supabase Project URL</label>
+          <input id="sbUrl" type="text" placeholder="https://xxxx.supabase.co" />
+        </div>
+        <div class="input-row" style="margin-bottom:0;">
+          <input id="sbKey" type="password" placeholder="sb_publishable_... key" />
+          <button class="btn" onclick="saveSupabaseConfig()">Connect</button>
+        </div>
+      </div>
+
+      <!-- Finnhub Key Card -->
       <div class="card">
         <div class="card-head">
           <div class="card-title">Live Market Data (Free BYOK)</div>
           <span style="font-size:11px; color:var(--cyan);">Finnhub API</span>
         </div>
         <p style="font-size:12px; color:var(--muted); margin:0 0 10px; line-height:1.45;">
-          Paste your free <strong>finnhub.io</strong> API key below to unlock live SPY/QQQ/IWM quotes, live 11-Sector Rotation, Auto-Earnings warnings, live Watchlist &amp; Swing prices, Analyst Gauges, and company news. Stored strictly on your device.
+          Paste your free <strong>finnhub.io</strong> API key below to unlock live quotes, 11-Sector Rotation, Auto-Earnings warnings, Analyst Gauges, and news.
         </p>
-        <div class="input-row">
+        <div class="input-row" style="margin-bottom:0;">
           <input id="finnhubKey" type="password" placeholder="Paste free Finnhub API key..." />
           <button class="btn" onclick="saveApiKey()">Save</button>
         </div>
@@ -752,6 +795,15 @@
   </div>
 
   <script>
+    // =========================================================================
+    // PASTE YOUR SUPABASE CREDENTIALS HERE SO YOUR FRIENDS AUTO-CONNECT
+    // =========================================================================
+    const DEFAULT_SUPABASE_URL = ''; // PASTE_YOUR_SUPABASE_URL (e.g. https://xxxx.supabase.co)
+    const DEFAULT_SUPABASE_KEY = ''; // PASTE_YOUR_PUBLISHABLE_KEY (e.g. sb_publishable_...)
+
+    let sbClient = null;
+    let sbChannel = null;
+
     // --- Sector ETFs ---
     const SECTOR_ETFS = [
       { sym: 'XLK', label: 'XLK (Tech)', dp: 3.4, px: 235 },
@@ -798,11 +850,22 @@
     let watchlist = JSON.parse(localStorage.getItem('scc_watchlist') || 'null') || DEFAULT_WATCHLIST;
     let swings = JSON.parse(localStorage.getItem('scc_swings') || 'null') || [];
     let posts = JSON.parse(localStorage.getItem('scc_posts') || 'null') || [
-      { user: 'Command Center', time: 'Today', text: 'Version 4 is live! Sector Rotation and Watchlist Earnings Warnings now sync automatically with your Finnhub key.' }
+      { author: 'Command Center', ticker: 'NVDA', created_at: new Date().toISOString(), message: 'Version 5 is live! 20 EMA / 50 SMA chart fix is baked in. Connect Supabase below to go live with your friends.' }
     ];
     let direction = 'long';
     let activeSymbol = 'NVDA';
     let swingFilter = 'open';
+
+    function escHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return 'Just now';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' • ' + d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    }
 
     // --- Tab Switching ---
     function switchTab(name, btn) {
@@ -832,7 +895,7 @@
       document.getElementById('sectorLaggards').innerHTML = laggards.map(rowHTML).join('');
     }
 
-    // --- TradingView Chart (20 EMA + 50 SMA) ---
+    // --- TradingView Chart (FIXED: 20 EMA Cyan + 50 SMA Amber) ---
     function loadTradingViewChart(sym) {
       const container = document.getElementById('tv_chart_container');
       container.innerHTML = '';
@@ -851,7 +914,16 @@
         hide_legend: false,
         save_image: false,
         container_id: "tv_chart_container",
-        studies: ["MAExp@tv-basicstudies", "MASimple@tv-basicstudies"]
+        studies: [
+          { id: "MAExp@tv-basicstudies", inputs: { length: 20 } },
+          { id: "MASimple@tv-basicstudies", inputs: { length: 50 } }
+        ],
+        studies_overrides: {
+          "moving average exponential.length": 20,
+          "moving average exponential.plot.color": "#38BDF8",
+          "moving average.length": 50,
+          "moving average.plot.color": "#F59E0B"
+        }
       });
     }
 
@@ -1137,7 +1209,7 @@
               <div>
                 <span class="ticker" onclick="openInStopFinder('${s.sym}', ${px})" style="cursor:pointer;">${s.sym}</span>
                 <span class="type-tag ${s.type === 'PUT' ? 'short' : 'long'}">${s.type}</span>
-                <div class="company">${s.qty}x @ $${s.entry.toFixed(2)} ${s.note ? '• ' + s.note : ''}</div>
+                <div class="company">${s.qty}x @ $${s.entry.toFixed(2)} ${s.note ? '• ' + escHtml(s.note) : ''}</div>
               </div>
               <div style="text-align:right;">
                 <div style="font-weight:800; font-size:14px;">$${px.toFixed(2)}</div>
@@ -1252,8 +1324,8 @@
         if (Array.isArray(news) && news.length > 0) {
           box.innerHTML = news.slice(0, 3).map(n => `
             <a class="news-item" href="${n.url}" target="_blank" rel="noopener">
-              <div class="news-title">${n.headline}</div>
-              <div class="news-meta">${n.source}</div>
+              <div class="news-title">${escHtml(n.headline)}</div>
+              <div class="news-meta">${escHtml(n.source)}</div>
             </a>
           `).join('');
         } else {
@@ -1272,7 +1344,6 @@
       pill.textContent = '● LIVE DATA';
       pill.classList.add('live');
 
-      // 1. Indices
       let spyChg = 0;
       await Promise.all(['SPY', 'QQQ', 'IWM'].map(async idx => {
         const q = await fetchQuote(idx, key);
@@ -1302,7 +1373,6 @@
         tag.textContent = 'CAUTION'; tag.style.color = '#F59E0B';
       }
 
-      // 2. Live 11-Sector Rotation
       let sectorsUpdated = false;
       await Promise.all(SECTOR_ETFS.map(async sec => {
         const q = await fetchQuote(sec.sym, key);
@@ -1314,7 +1384,6 @@
         document.getElementById('sectorStatus').style.color = '#10B981';
       }
 
-      // 3. Watchlist Quotes + Auto-Earnings
       await Promise.all(watchlist.map(async item => {
         const q = await fetchQuote(item.sym, key);
         if (q) { item.px = q.c; item.chg = q.chg; item.up = q.up; }
@@ -1322,7 +1391,6 @@
       renderWatchlist();
       syncEarnings(key);
 
-      // 4. Active Swings Quotes
       await Promise.all(swings.filter(s => s.status === 'open').map(async sw => {
         const q = await fetchQuote(sw.sym, key);
         if (q) sw.livePx = q.c;
@@ -1332,24 +1400,113 @@
       syncBtn.textContent = '↻ Sync';
     }
 
-    // --- Friends Floor & API Key ---
-    function renderPosts() {
-      document.getElementById('postsList').innerHTML = posts.map(p => `
-        <div class="post-card">
-          <div class="post-meta"><strong>${p.user}</strong><span>${p.time}</span></div>
-          <div class="post-body">${p.text}</div>
-        </div>
-      `).join('');
-      localStorage.setItem('scc_posts', JSON.stringify(posts));
+    // --- Supabase Live Friends Floor ---
+    function saveTraderName() {
+      localStorage.setItem('scc_trader_name', document.getElementById('traderName').value.trim());
     }
 
-    function addPost() {
+    function saveSupabaseConfig() {
+      const url = document.getElementById('sbUrl').value.trim();
+      const key = document.getElementById('sbKey').value.trim();
+      if (!url || !key) { alert('Please enter both your Supabase Project URL and Publishable Key.'); return; }
+      localStorage.setItem('scc_sb_url', url);
+      localStorage.setItem('scc_sb_key', key);
+      initSupabase(url, key);
+    }
+
+    async function initSupabase(url, key) {
+      if (!url || !key || typeof window.supabase === 'undefined') return;
+      const badge = document.getElementById('floorStatus');
+      try {
+        sbClient = window.supabase.createClient(url, key);
+        const { data, error } = await sbClient
+          .from('floor_posts')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(40);
+
+        if (error) {
+          badge.textContent = 'DB ERROR';
+          badge.classList.remove('live');
+          alert('Supabase error: ' + error.message);
+          return;
+        }
+
+        posts = data || [];
+        renderPosts();
+        badge.textContent = '● LIVE FLOOR';
+        badge.classList.add('live');
+
+        if (sbChannel) sbClient.removeChannel(sbChannel);
+        sbChannel = sbClient
+          .channel('floor-room')
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'floor_posts' }, payload => {
+            if (payload.new && !posts.some(p => p.id === payload.new.id)) {
+              posts.unshift(payload.new);
+              renderPosts();
+            }
+          })
+          .subscribe();
+      } catch (e) {
+        badge.textContent = 'LOCAL ONLY';
+        badge.classList.remove('live');
+      }
+    }
+
+    function renderPosts() {
+      const box = document.getElementById('postsList');
+      if (!posts.length) {
+        box.innerHTML = `<div style="font-size:12px; color:var(--muted); text-align:center; padding:12px 0;">No setups posted yet. Drop the first callout!</div>`;
+        return;
+      }
+      box.innerHTML = posts.map(p => {
+        const who = escHtml(p.author || p.user || 'Trader');
+        const msg = escHtml(p.message || p.text || '');
+        const sym = p.ticker ? p.ticker.toUpperCase().replace(/[^A-Z0-9.-]/g, '') : '';
+        const tickerBadge = sym ? `<span class="ticker-pill" onclick="openInStopFinder('${sym}', 100)">$${sym}</span>` : '';
+        return `
+          <div class="post-card">
+            <div class="post-meta">
+              <div><strong style="color:var(--text);">${who}</strong>${tickerBadge}</div>
+              <span>${fmtTime(p.created_at || p.time)}</span>
+            </div>
+            <div class="post-body">${msg}</div>
+          </div>
+        `;
+      }).join('');
+      if (!sbClient) localStorage.setItem('scc_posts', JSON.stringify(posts));
+    }
+
+    async function addPost() {
       const inp = document.getElementById('postInput');
-      const txt = inp.value.trim();
-      if (!txt) return;
-      posts.unshift({ user: 'You', time: 'Just now', text: txt });
+      const tickInp = document.getElementById('postTicker');
+      const nameInp = document.getElementById('traderName');
+      const msg = inp.value.trim();
+      if (!msg) return;
+
+      const author = nameInp.value.trim() || 'Trader';
+      const ticker = tickInp.value.trim().toUpperCase() || null;
+      localStorage.setItem('scc_trader_name', author);
+
+      if (sbClient) {
+        const btn = document.getElementById('postBtn');
+        btn.textContent = '...';
+        const { data, error } = await sbClient
+          .from('floor_posts')
+          .insert([{ author, ticker, message: msg }])
+          .select();
+        btn.textContent = 'Post';
+        if (error) { alert('Could not post: ' + error.message); return; }
+        if (data && data[0] && !posts.some(p => p.id === data[0].id)) {
+          posts.unshift(data[0]);
+          renderPosts();
+        }
+      } else {
+        posts.unshift({ author, ticker, created_at: new Date().toISOString(), message: msg });
+        renderPosts();
+      }
       inp.value = '';
-      renderPosts();
+      tickInp.value = '';
     }
 
     function saveApiKey() {
@@ -1367,6 +1524,18 @@
     calcATR();
     renderSwings('open');
     renderPosts();
+
+    const savedName = localStorage.getItem('scc_trader_name');
+    if (savedName) document.getElementById('traderName').value = savedName;
+
+    const sbUrl = localStorage.getItem('scc_sb_url') || DEFAULT_SUPABASE_URL;
+    const sbKey = localStorage.getItem('scc_sb_key') || DEFAULT_SUPABASE_KEY;
+    if (sbUrl && sbKey) {
+      document.getElementById('sbUrl').value = sbUrl;
+      document.getElementById('sbKey').value = sbKey;
+      initSupabase(sbUrl, sbKey);
+    }
+
     if (localStorage.getItem('scc_finnhub_key')) {
       document.getElementById('finnhubKey').value = localStorage.getItem('scc_finnhub_key');
       refreshAllLive();
