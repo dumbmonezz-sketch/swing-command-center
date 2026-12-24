@@ -1,0 +1,8 @@
+{
+  "name": "Swing Command Center",
+  "short_name": "Swing Cmd",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0B0F17",
+  "theme_color": "#0B0F17"
+}
