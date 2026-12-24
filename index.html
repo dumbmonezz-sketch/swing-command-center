@@ -122,14 +122,8 @@
       font-size: 13px;
       color: var(--text);
     }
-    .traffic-banner.yellow {
-      background: var(--amber-bg);
-      border-color: rgba(245, 158, 11, 0.4);
-    }
-    .traffic-banner.red {
-      background: var(--red-bg);
-      border-color: rgba(239, 68, 68, 0.4);
-    }
+    .traffic-banner.yellow { background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.4); }
+    .traffic-banner.red { background: var(--red-bg); border-color: rgba(239, 68, 68, 0.4); }
     .traffic-dot {
       width: 11px;
       height: 11px;
@@ -227,7 +221,7 @@
 
     /* Inputs & Buttons */
     .input-row { display: flex; gap: 8px; margin-bottom: 12px; }
-    input {
+    input, select {
       width: 100%;
       background: var(--bg);
       border: 1px solid var(--border);
@@ -237,7 +231,7 @@
       font-size: 14px;
       outline: none;
     }
-    input:focus { border-color: var(--cyan); }
+    input:focus, select:focus { border-color: var(--cyan); }
     .btn {
       background: var(--cyan);
       color: #0B0F17;
@@ -248,6 +242,28 @@
       font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
+    }
+    .btn-green {
+      background: var(--green);
+      color: #052E16;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 15px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 12px;
+    }
+    .btn-sm {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
     }
     .btn-del {
       background: transparent;
@@ -281,6 +297,45 @@
     }
     .res-lbl { font-size: 11px; color: var(--muted); }
     .res-val { font-size: 15px; font-weight: 800; margin-top: 4px; }
+
+    /* Active Swing Cards */
+    .swing-card {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .swing-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+    .type-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 5px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .type-tag.long { background: var(--green-bg); color: var(--green); }
+    .type-tag.short { background: var(--red-bg); color: var(--red); }
+    .prog-track {
+      position: relative;
+      height: 8px;
+      background: var(--bg);
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 8px 0 6px;
+      border: 1px solid var(--border);
+    }
+    .prog-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+    .swing-levels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .swing-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 
     /* Rating Bars */
     .bar-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; color: var(--text); }
@@ -326,7 +381,7 @@
     .post-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
     .post-body { font-size: 13px; line-height: 1.4; color: var(--text); }
 
-    /* Bottom Navigation */
+    /* Bottom Navigation (5 Tabs) */
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -348,13 +403,13 @@
       flex-direction: column;
       align-items: center;
       gap: 3px;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 700;
       cursor: pointer;
-      padding: 4px 10px;
+      padding: 4px 6px;
     }
     .nav-btn.active { color: var(--cyan); }
-    .nav-icon { font-size: 18px; }
+    .nav-icon { font-size: 17px; }
   </style>
 </head>
 <body>
@@ -477,7 +532,6 @@
 
     <!-- TAB 3: STOP FINDER & CHART -->
     <div id="tab-risk" class="screen">
-      <!-- Quick Ticker Search -->
       <div class="card" style="padding:10px 12px;">
         <div class="input-row" style="margin-bottom:0;">
           <input id="searchSymbol" type="text" placeholder="Load any ticker (e.g. NVDA, SA, AAPL)..." style="text-transform:uppercase;" onkeydown="if(event.key==='Enter') loadFromSearch()" />
@@ -522,7 +576,6 @@
           </div>
         </div>
 
-        <!-- Visual Price Target Fan Chart -->
         <svg viewBox="0 0 320 108" width="100%" height="108" style="background:#0B0F17; border-radius:10px; border:1px solid var(--border); margin-top:4px;">
           <polygon points="35,72 262,16 262,50" fill="rgba(16, 185, 129, 0.22)" />
           <line x1="35" y1="72" x2="262" y2="72" stroke="#475569" stroke-dasharray="3,3" stroke-width="1.2"/>
@@ -544,6 +597,7 @@
         <div style="text-align:center; font-size:12px; color:var(--muted); margin-top:10px;">
           Suggested Size: <strong id="outShares" style="color:var(--text);">39 shares</strong> (Risk/sh: <span id="outRps">$6.30</span>)
         </div>
+        <button class="btn-green" onclick="sendToSwingTracker()">+ Log Active Swing</button>
       </div>
 
       <!-- Analyst Rating Gauge -->
@@ -596,7 +650,75 @@
       </div>
     </div>
 
-    <!-- TAB 4: FRIENDS FLOOR & LIVE KEYS -->
+    <!-- TAB 4: ACTIVE SWING TRACKER -->
+    <div id="tab-swings" class="screen">
+      <!-- Stats Summary -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Swing Performance</div>
+          <span style="font-size:11px; color:var(--cyan); font-weight:700;">3–15 Day Book</span>
+        </div>
+        <div class="result-grid" style="margin-top:0;">
+          <div class="res-box"><div class="res-lbl">Open Swings</div><div id="statOpen" class="res-val">0</div></div>
+          <div class="res-box"><div class="res-lbl">Win Rate</div><div id="statWin" class="res-val up">--</div></div>
+          <div class="res-box"><div class="res-lbl">Closed P&amp;L</div><div id="statPnl" class="res-val">$0</div></div>
+        </div>
+      </div>
+
+      <!-- Add Swing Form -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Log New Swing</div>
+          <span style="font-size:11px; color:var(--muted);">Shares or Calls/Puts</span>
+        </div>
+        <div class="calc-grid">
+          <div class="field">
+            <label>Ticker</label>
+            <input id="swSym" type="text" placeholder="NVDA" style="text-transform:uppercase;" />
+          </div>
+          <div class="field">
+            <label>Setup Type</label>
+            <select id="swType">
+              <option value="SHARES">Long Shares</option>
+              <option value="CALL">Straight Call</option>
+              <option value="PUT">Straight Put</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Entry Price ($)</label>
+            <input id="swEntry" type="number" step="0.01" placeholder="138.50" />
+          </div>
+          <div class="field">
+            <label>Qty (Sh / Contracts)</label>
+            <input id="swQty" type="number" step="1" value="10" />
+          </div>
+          <div class="field">
+            <label>ATR Stop-Loss ($)</label>
+            <input id="swStop" type="number" step="0.01" placeholder="132.20" />
+          </div>
+          <div class="field">
+            <label>Target Price ($)</label>
+            <input id="swTarget" type="number" step="0.01" placeholder="151.10" />
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>Option / Setup Note (Optional)</label>
+          <input id="swNote" type="text" placeholder="e.g. 20 EMA bounce • 140C 35 DTE" />
+        </div>
+        <button class="btn" style="width:100%;" onclick="addSwing()">+ Save Active Swing</button>
+      </div>
+
+      <!-- Open / Closed Toggle -->
+      <div class="card">
+        <div class="pill-row">
+          <button id="swTabOpen" class="pill-btn active" onclick="renderSwings('open')">Open Swings</button>
+          <button id="swTabClosed" class="pill-btn" onclick="renderSwings('closed')">Closed Log</button>
+        </div>
+        <div id="swingsList"></div>
+      </div>
+    </div>
+
+    <!-- TAB 5: FRIENDS FLOOR & LIVE KEYS -->
     <div id="tab-floor" class="screen">
       <div class="card">
         <div class="card-head">
@@ -616,7 +738,7 @@
           <span style="font-size:11px; color:var(--cyan);">Finnhub API</span>
         </div>
         <p style="font-size:12px; color:var(--muted); margin:0 0 10px; line-height:1.45;">
-          Paste your free <strong>finnhub.io</strong> API key below to unlock live SPY/QQQ/IWM quotes, live Watchlist prices, live Analyst Gauges, and company news. Stored strictly on your device.
+          Paste your free <strong>finnhub.io</strong> API key below to unlock live SPY/QQQ/IWM quotes, live Watchlist &amp; Active Swing prices, live Analyst Gauges, and company news. Stored strictly on your device.
         </p>
         <div class="input-row">
           <input id="finnhubKey" type="password" placeholder="Paste free Finnhub API key..." />
@@ -625,11 +747,12 @@
       </div>
     </div>
 
-    <!-- Bottom Tab Bar -->
+    <!-- Bottom Tab Bar (5 Tabs) -->
     <nav class="bottom-nav">
       <button class="nav-btn active" onclick="switchTab('today', this)"><span class="nav-icon">🚦</span>Today</button>
       <button class="nav-btn" onclick="switchTab('watchlist', this)"><span class="nav-icon">⭐</span>Watchlist</button>
-      <button class="nav-btn" onclick="switchTab('risk', this)"><span class="nav-icon">🎯</span>Stop Finder</button>
+      <button class="nav-btn" onclick="switchTab('risk', this)"><span class="nav-icon">🎯</span>Stops</button>
+      <button class="nav-btn" onclick="switchTab('swings', this)"><span class="nav-icon">📋</span>Swings</button>
       <button class="nav-btn" onclick="switchTab('floor', this)"><span class="nav-icon">💬</span>Floor</button>
     </nav>
   </div>
@@ -664,11 +787,13 @@
     ];
 
     let watchlist = JSON.parse(localStorage.getItem('scc_watchlist') || 'null') || DEFAULT_WATCHLIST;
+    let swings = JSON.parse(localStorage.getItem('scc_swings') || 'null') || [];
     let posts = JSON.parse(localStorage.getItem('scc_posts') || 'null') || [
-      { user: 'Command Center', time: 'Today', text: 'Welcome to Version 2! Tap any stock to load its live 20 EMA / 50 SMA chart and ATR Stop Finder.' }
+      { user: 'Command Center', time: 'Today', text: 'Version 3 is live! Use the Swings tab or tap "+ Log Active Swing" in Stop Finder to track open trades.' }
     ];
     let direction = 'long';
     let activeSymbol = 'NVDA';
+    let swingFilter = 'open';
 
     // --- Tab Switching ---
     function switchTab(name, btn) {
@@ -679,6 +804,7 @@
       if (name === 'risk' && !document.getElementById('tv_chart_container').innerHTML) {
         loadTradingViewChart(activeSymbol);
       }
+      if (name === 'swings') renderSwings(swingFilter);
     }
 
     // --- TradingView Chart (20 EMA + 50 SMA) ---
@@ -704,7 +830,6 @@
       });
     }
 
-    // --- Sparkline SVG ---
     function sparkSVG(pts, isUp) {
       const color = isUp ? '#10B981' : '#EF4444';
       return `<svg width="62" height="26" viewBox="0 0 64 28">
@@ -777,7 +902,7 @@
       renderWatchlist();
     }
 
-    // --- Stop Finder, Chart, Analyst Gauge & News ---
+    // --- Stop Finder ---
     async function openInStopFinder(sym, px) {
       activeSymbol = sym.toUpperCase();
       document.getElementById('riskTickerBadge').textContent = activeSymbol;
@@ -839,11 +964,176 @@
       document.getElementById('fanStop').textContent = '$' + Math.max(0, stop).toFixed(0);
     }
 
+    function sendToSwingTracker() {
+      document.getElementById('swSym').value = activeSymbol;
+      document.getElementById('swType').value = direction === 'long' ? 'SHARES' : 'PUT';
+      document.getElementById('swEntry').value = document.getElementById('entryPx').value;
+      document.getElementById('swStop').value = document.getElementById('outStop').textContent.replace('$', '');
+      document.getElementById('swTarget').value = document.getElementById('out2R').textContent.replace('$', '');
+      const sh = parseInt(document.getElementById('outShares').textContent) || 10;
+      document.getElementById('swQty').value = sh;
+      document.getElementById('swNote').value = 'Logged from ATR Stop Finder';
+
+      const swBtn = document.querySelectorAll('.nav-btn')[3];
+      switchTab('swings', swBtn);
+    }
+
     function updateChecklist() {
       const checked = document.querySelectorAll('.opt-chk:checked').length;
       const el = document.getElementById('checkScore');
       el.textContent = checked === 5 ? '5 / 5 READY' : `${checked} / 5`;
       el.style.color = checked === 5 ? '#10B981' : '#F59E0B';
+    }
+
+    // --- Active Swing Tracker ---
+    async function addSwing() {
+      const sym = document.getElementById('swSym').value.trim().toUpperCase();
+      const type = document.getElementById('swType').value;
+      const entry = parseFloat(document.getElementById('swEntry').value);
+      const stop = parseFloat(document.getElementById('swStop').value);
+      const target = parseFloat(document.getElementById('swTarget').value);
+      const qty = parseInt(document.getElementById('swQty').value) || 1;
+      const note = document.getElementById('swNote').value.trim();
+
+      if (!sym || isNaN(entry) || isNaN(stop) || isNaN(target)) {
+        alert('Please fill in Ticker, Entry, Stop-Loss, and Target.');
+        return;
+      }
+
+      let livePx = entry;
+      const key = localStorage.getItem('scc_finnhub_key');
+      if (key) {
+        const q = await fetchQuote(sym, key);
+        if (q) livePx = q.c;
+      }
+
+      swings.unshift({
+        id: Date.now(),
+        sym, type, entry, stop, target, qty, note,
+        livePx,
+        status: 'open',
+        date: new Date().toLocaleDateString(),
+        exitPx: null
+      });
+
+      document.getElementById('swSym').value = '';
+      document.getElementById('swNote').value = '';
+      saveSwings();
+      renderSwings('open');
+    }
+
+    function closeSwing(id) {
+      const sw = swings.find(s => s.id === id);
+      if (!sw) return;
+      const defPx = sw.livePx ? sw.livePx.toFixed(2) : sw.entry.toFixed(2);
+      const inp = prompt(`Enter exit price for ${sw.sym}:`, defPx);
+      if (inp === null) return;
+      const exitPx = parseFloat(inp);
+      if (isNaN(exitPx)) return;
+      sw.exitPx = exitPx;
+      sw.status = 'closed';
+      saveSwings();
+      renderSwings(swingFilter);
+    }
+
+    function deleteSwing(id) {
+      swings = swings.filter(s => s.id !== id);
+      saveSwings();
+      renderSwings(swingFilter);
+    }
+
+    function saveSwings() {
+      localStorage.setItem('scc_swings', JSON.stringify(swings));
+    }
+
+    function calcSwingPnl(sw, currentPx) {
+      const isShort = sw.type === 'PUT';
+      const diff = isShort ? (sw.entry - currentPx) : (currentPx - sw.entry);
+      const mult = (sw.type === 'CALL' || sw.type === 'PUT') ? 100 : 1;
+      return diff * sw.qty * mult;
+    }
+
+    function renderSwings(filter) {
+      swingFilter = filter || 'open';
+      document.getElementById('swTabOpen').classList.toggle('active', swingFilter === 'open');
+      document.getElementById('swTabClosed').classList.toggle('active', swingFilter === 'closed');
+
+      const openList = swings.filter(s => s.status === 'open');
+      const closedList = swings.filter(s => s.status === 'closed');
+
+      // Update Stats
+      document.getElementById('statOpen').textContent = openList.length;
+      if (closedList.length > 0) {
+        let wins = 0, totalPnl = 0;
+        closedList.forEach(s => {
+          const pnl = calcSwingPnl(s, s.exitPx);
+          if (pnl > 0) wins++;
+          totalPnl += pnl;
+        });
+        const wr = Math.round((wins / closedList.length) * 100);
+        document.getElementById('statWin').textContent = wr + '%';
+        const pnlEl = document.getElementById('statPnl');
+        pnlEl.textContent = (totalPnl >= 0 ? '+$' : '-$') + Math.abs(totalPnl).toFixed(0);
+        pnlEl.className = 'res-val ' + (totalPnl >= 0 ? 'up' : 'down');
+      } else {
+        document.getElementById('statWin').textContent = '--';
+        document.getElementById('statPnl').textContent = '$0';
+        document.getElementById('statPnl').className = 'res-val';
+      }
+
+      const list = swingFilter === 'open' ? openList : closedList;
+      const box = document.getElementById('swingsList');
+      if (list.length === 0) {
+        box.innerHTML = `<div style="font-size:12px; color:var(--muted); text-align:center; padding:14px 0;">No ${swingFilter} swings yet.</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map(s => {
+        const px = s.status === 'open' ? (s.livePx || s.entry) : s.exitPx;
+        const pnl = calcSwingPnl(s, px);
+        const pct = s.entry > 0 ? ((px - s.entry) / s.entry * 100 * (s.type === 'PUT' ? -1 : 1)) : 0;
+        const isUp = pnl >= 0;
+
+        // Progress bar from Stop (0%) to Target (100%)
+        let prog = 50;
+        const span = s.target - s.stop;
+        if (Math.abs(span) > 0.0001) {
+          prog = Math.max(0, Math.min(100, ((px - s.stop) / span) * 100));
+        }
+
+        return `
+          <div class="swing-card">
+            <div class="swing-top">
+              <div>
+                <span class="ticker" onclick="openInStopFinder('${s.sym}', ${px})" style="cursor:pointer;">${s.sym}</span>
+                <span class="type-tag ${s.type === 'PUT' ? 'short' : 'long'}">${s.type}</span>
+                <div class="company">${s.qty}x @ $${s.entry.toFixed(2)} ${s.note ? '• ' + s.note : ''}</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-weight:800; font-size:14px;">$${px.toFixed(2)}</div>
+                <div class="${isUp ? 'up' : 'down'}" style="font-size:12px; font-weight:700;">
+                  ${isUp ? '+$' : '-$'}${Math.abs(pnl).toFixed(0)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)
+                </div>
+              </div>
+            </div>
+            <div class="prog-track">
+              <div class="prog-fill" style="width:${prog}%; background:${isUp ? '#10B981' : '#EF4444'};"></div>
+            </div>
+            <div class="swing-levels">
+              <span class="down">Stop: $${s.stop.toFixed(2)}</span>
+              <span>Entry: $${s.entry.toFixed(2)}</span>
+              <span class="up">Target: $${s.target.toFixed(2)}</span>
+            </div>
+            <div class="swing-actions">
+              <span style="font-size:11px; color:var(--muted);">${s.date}</span>
+              <div style="display:flex; gap:6px;">
+                ${s.status === 'open' ? `<button class="btn-sm" onclick="closeSwing(${s.id})">Close Trade</button>` : ''}
+                <button class="btn-del" onclick="deleteSwing(${s.id})">✕</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     // --- Live Finnhub Helpers ---
@@ -860,7 +1150,6 @@
     }
 
     async function fetchAnalystAndNews(sym, key) {
-      // 1. Analyst Recommendations
       try {
         const res = await fetch(`https://finnhub.io/api/v1/stock/recommendation?symbol=${sym}&token=${key}`);
         const data = await res.json();
@@ -898,7 +1187,6 @@
         }
       } catch (e) {}
 
-      // 2. Company News (Last 7 days)
       try {
         const to = new Date().toISOString().split('T')[0];
         const from = new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0];
@@ -959,6 +1247,15 @@
         if (q) { item.px = q.c; item.chg = q.chg; item.up = q.up; }
       }
       renderWatchlist();
+
+      for (let sw of swings) {
+        if (sw.status === 'open') {
+          const q = await fetchQuote(sw.sym, key);
+          if (q) sw.livePx = q.c;
+        }
+      }
+      saveSwings();
+      renderSwings(swingFilter);
     }
 
     // --- Friends Floor & API Key ---
@@ -985,7 +1282,7 @@
       const key = document.getElementById('finnhubKey').value.trim();
       if (!key) return;
       localStorage.setItem('scc_finnhub_key', key);
-      alert('Finnhub key saved! Syncing live quotes, analyst ratings, and news.');
+      alert('Finnhub key saved! Syncing live quotes, swings, analyst ratings, and news.');
       refreshAllLive();
     }
 
@@ -993,13 +1290,13 @@
     renderMovers('gainers');
     renderWatchlist();
     calcATR();
+    renderSwings('open');
     renderPosts();
     if (localStorage.getItem('scc_finnhub_key')) {
       document.getElementById('finnhubKey').value = localStorage.getItem('scc_finnhub_key');
       refreshAllLive();
     }
 
-    // --- Service Worker Registration ---
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js');
     }
