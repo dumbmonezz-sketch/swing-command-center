@@ -29,20 +29,19 @@
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js');
-  }
-</script>
-    body {
+
+    html, body {
       margin: 0;
-      background: var(--bg);
+      padding: 0;
+      background-color: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      padding-bottom: 84px;
+      min-height: 100%;
     }
 
-    .app-shell { max-width: 540px; margin: 0 auto; min-height: 100vh; }
+    body { padding-bottom: 84px; }
+
+    .app-shell { max-width: 540px; margin: 0 auto; min-height: 100vh; background: var(--bg); }
 
     /* Top Header */
     .topbar {
@@ -57,7 +56,7 @@
       justify-content: space-between;
       align-items: center;
     }
-    .brand { font-size: 16px; font-weight: 800; letter-spacing: 0.4px; }
+    .brand { font-size: 16px; font-weight: 800; letter-spacing: 0.4px; color: var(--text); }
     .brand span { color: var(--cyan); }
     .top-actions { display: flex; align-items: center; gap: 8px; }
     .icon-btn {
@@ -121,6 +120,7 @@
       padding: 10px 12px;
       margin-bottom: 12px;
       font-size: 13px;
+      color: var(--text);
     }
     .traffic-banner.yellow {
       background: var(--amber-bg);
@@ -153,7 +153,7 @@
       cursor: pointer;
     }
     .index-sym { font-size: 11px; font-weight: 700; color: var(--muted); }
-    .index-px { font-size: 14px; font-weight: 800; margin: 3px 0 2px; }
+    .index-px { font-size: 14px; font-weight: 800; margin: 3px 0 2px; color: var(--text); }
     .up { color: var(--green); }
     .down { color: var(--red); }
     .warn { color: var(--amber); }
@@ -171,6 +171,7 @@
       font-size: 13px;
       padding: 6px 0;
       border-bottom: 1px solid rgba(31, 41, 55, 0.6);
+      color: var(--text);
     }
     .sector-row:last-child { border-bottom: none; }
 
@@ -199,9 +200,9 @@
     }
     .stock-row:last-child { border-bottom: none; }
     .stock-left { min-width: 110px; }
-    .ticker { font-size: 15px; font-weight: 800; }
+    .ticker { font-size: 15px; font-weight: 800; color: var(--text); }
     .company { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .stock-right { text-align: right; min-width: 82px; }
+    .stock-right { text-align: right; min-width: 82px; color: var(--text); }
     .chg-badge {
       display: inline-block;
       font-size: 12px;
@@ -282,7 +283,7 @@
     .res-val { font-size: 15px; font-weight: 800; margin-top: 4px; }
 
     /* Rating Bars */
-    .bar-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; }
+    .bar-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; color: var(--text); }
     .bar-name { width: 82px; color: var(--muted); }
     .bar-track { flex: 1; height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; }
     .bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
@@ -308,6 +309,7 @@
       padding: 9px 0;
       border-bottom: 1px solid var(--border);
       font-size: 13px;
+      color: var(--text);
       cursor: pointer;
     }
     .check-item:last-child { border-bottom: none; }
@@ -322,7 +324,7 @@
       margin-bottom: 8px;
     }
     .post-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
-    .post-body { font-size: 13px; line-height: 1.4; }
+    .post-body { font-size: 13px; line-height: 1.4; color: var(--text); }
 
     /* Bottom Navigation */
     .bottom-nav {
@@ -880,7 +882,6 @@
             document.getElementById('barS').style.width = s + '%';
             document.getElementById('pctS').textContent = s + '%';
 
-            // Calculate score 0 to 100 for gauge needle
             const score = ((latest.strongBuy * 100) + (latest.buy * 75) + (latest.hold * 50) + (latest.sell * 25)) / total;
             const angleRad = Math.PI * (1 - score / 100);
             const nx = 110 + 75 * Math.cos(angleRad);
@@ -924,7 +925,6 @@
       pill.textContent = '● LIVE DATA';
       pill.classList.add('live');
 
-      // Update Indices
       let spyChg = 0;
       for (const idx of ['SPY', 'QQQ', 'IWM']) {
         const q = await fetchQuote(idx, key);
@@ -937,7 +937,6 @@
         }
       }
 
-      // Dynamic Traffic Light from SPY
       const banner = document.getElementById('trafficBanner');
       const txt = document.getElementById('trafficText');
       const tag = document.getElementById('trafficTag');
@@ -955,7 +954,6 @@
         tag.textContent = 'CAUTION'; tag.style.color = '#F59E0B';
       }
 
-      // Update Watchlist
       for (let item of watchlist) {
         const q = await fetchQuote(item.sym, key);
         if (q) { item.px = q.c; item.chg = q.chg; item.up = q.up; }
@@ -999,6 +997,11 @@
     if (localStorage.getItem('scc_finnhub_key')) {
       document.getElementById('finnhubKey').value = localStorage.getItem('scc_finnhub_key');
       refreshAllLive();
+    }
+
+    // --- Service Worker Registration ---
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
     }
   </script>
 </body>
