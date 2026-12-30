@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0b111b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>Swing Command Center v6</title>
+  <title>Swing Command Center v6.1</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -105,6 +105,7 @@
     }
     .btn-green { background: #16a34a; }
     .btn-red { background: #dc2626; }
+    .btn-purple { background: #7e22ce; }
 
     /* Container & Views */
     .container { max-width: 780px; margin: 0 auto; padding: 14px; }
@@ -226,6 +227,31 @@
     .wl-left { display: flex; align-items: center; gap: 10px; }
     .wl-sym { font-weight: 800; font-size: 15px; color: #fff; }
     .wl-right { display: flex; align-items: center; gap: 12px; text-align: right; }
+
+    /* AI Options Alert Cards */
+    .ai-alert-card {
+      background: #0e1624;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--purple);
+      border-radius: 12px;
+      padding: 13px;
+      margin-bottom: 10px;
+    }
+    .ai-alert-card.call { border-left-color: var(--green); }
+    .ai-alert-card.put { border-left-color: var(--red); }
+    .ai-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+    .ai-badge.earnings { background: rgba(168, 85, 247, 0.16); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.4); }
+    .ai-badge.momentum { background: rgba(56, 189, 248, 0.14); color: var(--blue); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .ai-summary { font-size: 13px; color: #d6e2f5; margin: 8px 0 10px; line-height: 1.5; }
 
     /* Technical Levels Table */
     .levels-table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -491,7 +517,7 @@
         </div>
       </div>
 
-      <!-- Fixed Dynamic Fear & Greed Gauge -->
+      <!-- Dynamic Fear & Greed Gauge -->
       <div class="card">
         <div class="card-header">
           <div class="card-title">Fear &amp; Greed Index</div>
@@ -531,15 +557,32 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 2: WATCHLIST ==================== -->
+    <!-- ==================== TAB 2: WATCHLIST & AI OPTIONS ALERTS ==================== -->
     <section id="view-watchlist" class="view">
+      <!-- NEW V6.1: AI Options Alerts Scanner -->
       <div class="card">
         <div class="card-header">
-          <div class="card-title">20-Stock Swing Watchlist</div>
+          <div class="card-title">🤖 AI Options Alerts (30–45 DTE)</div>
+          <div id="aiScanStatus" class="card-sub">Ready to scan</div>
+        </div>
+        <button id="aiScanBtn" class="btn btn-purple" style="width:100%;margin-bottom:12px;" onclick="scanOptionsAlerts()">
+          ⚡ Scan Watchlist for Calls &amp; Puts
+        </button>
+        <div id="aiAlertsContainer">
+          <div style="color:var(--muted);font-size:13px;">
+            Tap scan to check your Watchlist for <b>Pre-Earnings Runups</b> (8–28 days out) and <b>Live Momentum Calls/Puts</b>. Verify contract price in your brokerage before entering.
+          </div>
+        </div>
+      </div>
+
+      <!-- Watchlist Manager -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Swing &amp; Options Watchlist</div>
           <div class="card-sub">Tap any stock to analyze</div>
         </div>
         <div class="row-flex" style="margin-bottom:12px;">
-          <input id="wlInput" type="text" placeholder="Add ticker (e.g. NVDA, TPR)..." style="text-transform:uppercase;" />
+          <input id="wlInput" type="text" placeholder="Add ticker (e.g. SPY, QQQ, NVDA)..." style="text-transform:uppercase;" />
           <button class="btn" onclick="addWatchlistTicker()">Add</button>
         </div>
         <div id="watchlistContainer"></div>
@@ -613,7 +656,7 @@
         <button class="btn btn-green" style="width:100%;" onclick="sendPlanToFloor()">📤 Share This Setup to Friends Floor</button>
       </div>
 
-      <!-- NEW: Key Technical Levels & Pivots Table -->
+      <!-- Key Technical Levels & Pivots Table -->
       <div class="card">
         <div class="card-header">
           <div class="card-title">Key Levels &amp; Pivot Table</div>
@@ -633,7 +676,7 @@
         </table>
       </div>
 
-      <!-- NEW: Fundamental Health Scorecard -->
+      <!-- Fundamental Health Scorecard -->
       <div class="card">
         <div class="card-header">
           <div class="card-title">Fundamental Health Scorecard</div>
@@ -816,7 +859,7 @@
             </div>
             <div>
               <label>Contract ($)</label>
-              <input id="opPrice" type="number" step="0.05" placeholder="21.90" />
+              <input id="opPrice" type="number" step="0.05" placeholder="Check broker" />
             </div>
             <div>
               <label>Action</label>
@@ -828,7 +871,7 @@
           </div>
           <div style="margin-bottom:10px;">
             <label>Setup &amp; Exit Rules</label>
-            <textarea id="opPlan" rows="2" placeholder="Pre-earnings runup. Sell half at +35%, runner stop at breakeven..."></textarea>
+            <textarea id="opPlan" rows="3" placeholder="Pre-earnings runup. Sell half at +35%, runner stop at breakeven..."></textarea>
           </div>
           <button class="btn" style="width:100%;" onclick="postFloorMessage('options')">🎯 Post Options Callout</button>
         </div>
@@ -884,6 +927,7 @@
   let floorPostsCache = [];
   let currentFloorFilter = 'all';
   let floorCols = { author: 'author', ticker: 'ticker', message: 'message' };
+  let aiAlertsCache = [];
 
   const SECTOR_ETFS = [
     { sym: 'XLK', label: 'XLK (Tech)' },
@@ -899,7 +943,7 @@
     { sym: 'XLE', label: 'XLE (Energy)' }
   ];
 
-  const DEFAULT_WATCHLIST = ['NVDA', 'AMD', 'TSLA', 'AAPL', 'MSFT', 'META', 'AMZN', 'PLTR', 'TPR', 'AVGO', 'NFLX', 'CRWD', 'COIN', 'MU', 'ARM'];
+  const DEFAULT_WATCHLIST = ['SPY', 'QQQ', 'NVDA', 'AMD', 'TSLA', 'AAPL', 'MSFT', 'META', 'AMZN', 'PLTR', 'TPR', 'AVGO', 'NFLX', 'CRWD', 'COIN'];
   let watchlist = JSON.parse(localStorage.getItem('scc_watchlist') || 'null') || DEFAULT_WATCHLIST;
   let swings = JSON.parse(localStorage.getItem('scc_swings') || '[]');
   let quoteCache = {};
@@ -909,7 +953,7 @@
     t.textContent = msg;
     t.style.display = 'block';
     clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2400);
+    window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2600);
   }
 
   function getFinnhubKey() {
@@ -999,7 +1043,6 @@
       }
     });
 
-    // Fetch 11 Sector ETFs
     const sectorResults = [];
     for (const sec of SECTOR_ETFS) {
       const q = await fetchQuote(sec.sym);
@@ -1007,19 +1050,17 @@
     }
     renderSectors(sectorResults);
 
-    // Calculate Dynamic Traffic Light & Fear/Greed Score
     const spyDp = coreQuotes.SPY ? (coreQuotes.SPY.dp || 0) : 0;
     const qqqDp = coreQuotes.QQQ ? (coreQuotes.QQQ.dp || 0) : 0;
     const iwmDp = coreQuotes.IWM ? (coreQuotes.IWM.dp || 0) : 0;
     const vixyDp = coreQuotes.VIXY ? (coreQuotes.VIXY.dp || 0) : 0;
     const avgIdx = (spyDp + qqqDp + iwmDp) / 3;
     const greenSectors = sectorResults.filter(s => s.dp > 0).length;
-    const breadthRatio = greenSectors / SECTOR_ETFS.length; // 0 to 1
+    const breadthRatio = greenSectors / SECTOR_ETFS.length;
 
     updateTrafficLight(avgIdx, vixyDp, greenSectors);
     updateFearGreedGauge(avgIdx, breadthRatio, vixyDp);
 
-    // Refresh Watchlist quotes in background
     renderWatchlist();
     for (const sym of watchlist.slice(0, 12)) {
       await fetchQuote(sym);
@@ -1056,13 +1097,11 @@
   }
 
   function updateFearGreedGauge(avgIdx, breadthRatio, vixyDp) {
-    // Dynamic 0-100 score from breadth (45% weight), index momentum (40%), volatility (15%)
     const breadthScore = breadthRatio * 100;
     const momScore = Math.max(0, Math.min(100, 50 + avgIdx * 24));
     const volScore = Math.max(0, Math.min(100, 55 - vixyDp * 6));
     const score = Math.round(Math.max(4, Math.min(96, breadthScore * 0.45 + momScore * 0.40 + volScore * 0.15)));
 
-    // Map 0..100 to -85deg..+85deg
     const angle = -85 + (score / 100) * 170;
     document.getElementById('fgNeedle').setAttribute('transform', `rotate(${angle.toFixed(1)}, 100, 100)`);
 
@@ -1112,8 +1151,144 @@
   }
 
   // =========================================================================
-  // TAB 2: WATCHLIST
+  // TAB 2: WATCHLIST & AI OPTIONS ALERTS SCANNER (V6.1)
   // =========================================================================
+  function getNextTargetFriday(minDays = 32) {
+    const d = new Date();
+    d.setDate(d.getDate() + minDays);
+    // Advance to Friday (day 5)
+    while (d.getDay() !== 5) d.setDate(d.getDate() + 1);
+    return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
+  }
+
+  function roundStrike(price, direction) {
+    let step = 1;
+    if (price >= 300) step = 5;
+    else if (price >= 100) step = 2.5;
+    else if (price >= 40) step = 1;
+    else step = 0.5;
+    const raw = direction === 'Call' ? price * 1.01 : price * 0.99;
+    return (Math.round(raw / step) * step).toFixed(step % 1 === 0 ? 0 : 2).replace(/\.00$/, '');
+  }
+
+  async function scanOptionsAlerts() {
+    if (!getFinnhubKey()) {
+      showToast('Add your Finnhub key in the Floor tab first');
+      return;
+    }
+    const btn = document.getElementById('aiScanBtn');
+    const statusEl = document.getElementById('aiScanStatus');
+    const container = document.getElementById('aiAlertsContainer');
+
+    btn.disabled = true;
+    btn.textContent = '⏳ Scanning Watchlist & Earnings...';
+    statusEl.textContent = 'Scanning...';
+
+    const today = new Date();
+    const in30 = new Date(today.getTime() + 30 * 86400000);
+    const fmt = d => d.toISOString().split('T')[0];
+
+    // Fetch upcoming 30-day earnings calendar in one call
+    const earnRes = await fhFetch(`/calendar/earnings?from=${fmt(today)}&to=${fmt(in30)}`);
+    const earnMap = {};
+    if (earnRes && Array.isArray(earnRes.earningsCalendar)) {
+      earnRes.earningsCalendar.forEach(e => {
+        if (e.symbol && e.date) earnMap[e.symbol.toUpperCase()] = e.date;
+      });
+    }
+
+    const alerts = [];
+    const expDate = getNextTargetFriday(32);
+
+    // Scan each ticker in Watchlist
+    for (const sym of watchlist) {
+      const q = quoteCache[sym] || await fetchQuote(sym);
+      if (!q || !q.c) continue;
+      const dp = q.dp || 0;
+      const px = q.c;
+
+      // Check 1: Pre-Earnings Runup (8 to 28 days away)
+      if (earnMap[sym]) {
+        const earnDate = new Date(earnMap[sym] + 'T12:00:00');
+        const daysAway = Math.round((earnDate - today) / 86400000);
+        if (daysAway >= 8 && daysAway <= 28) {
+          const optType = dp >= -0.3 ? 'Call' : 'Put';
+          const strike = roundStrike(px, optType);
+          const plan = `${sym} is at $${px.toFixed(2)} with earnings in ${daysAway} days (${earnMap[sym]}). Pre-earnings runup setup aims to capture drift and IV buildup — must close BEFORE earnings. Sell half at +35%, move runner stop to breakeven on a daily close, target +100%, or exit after 7 trading days.`;
+          alerts.push({
+            sym, px, dp, optType, strike, exp: expDate,
+            tag: `Pre-Earnings Runup (${daysAway}d)`,
+            tagClass: 'earnings',
+            plan
+          });
+          continue;
+        }
+      }
+
+      // Check 2: Momentum / Trend Continuation (works for SPY, QQQ, and stocks)
+      if (Math.abs(dp) >= 0.8) {
+        const optType = dp > 0 ? 'Call' : 'Put';
+        const strike = roundStrike(px, optType);
+        const dirWord = dp > 0 ? 'bullish momentum' : 'bearish pressure';
+        const plan = `${sym} is at $${px.toFixed(2)} (${dp >= 0 ? '+' : ''}${dp.toFixed(2)}% today), showing ${dirWord}. Look for an entry on a clean intraday pullback (avoid chasing extended candles). Scale out half at +35%, move runner stop to breakeven, or exit if price breaks against the 20 EMA.`;
+        alerts.push({
+          sym, px, dp, optType, strike, exp: expDate,
+          tag: dp > 0 ? 'Momentum Calls' : 'Momentum Puts',
+          tagClass: 'momentum',
+          plan
+        });
+      }
+    }
+
+    aiAlertsCache = alerts;
+    btn.disabled = false;
+    btn.textContent = '⚡ Scan Watchlist for Calls & Puts';
+    statusEl.textContent = `${alerts.length} setup${alerts.length === 1 ? '' : 's'} found`;
+
+    if (!alerts.length) {
+      container.innerHTML = `<div style="color:var(--muted);font-size:13px;">No pre-earnings runups or strong momentum moves (±0.8%+) on your watchlist right now. Tap again during active market hours or add more tickers below.</div>`;
+      return;
+    }
+
+    container.innerHTML = alerts.map((a, idx) => `
+      <div class="ai-alert-card ${a.optType.toLowerCase()}">
+        <div class="post-head">
+          <div class="post-author">
+            <span class="ai-badge ${a.tagClass}">● ${escapeHtml(a.tag)}</span>
+          </div>
+          <span class="${a.dp >= 0 ? 'pos' : 'neg'}" style="font-weight:800;font-size:12px;">${a.dp >= 0 ? '+' : ''}${a.dp.toFixed(2)}%</span>
+        </div>
+        <div class="trade-card-title">${escapeHtml(a.sym)} $${escapeHtml(a.strike)} ${escapeHtml(a.optType)} • Exp ${escapeHtml(a.exp)}</div>
+        <div class="ai-summary">${escapeHtml(a.plan)}</div>
+        <div class="trade-grid">
+          <div><div class="trade-kv-k">Symbol</div><div class="trade-kv-v">${escapeHtml(a.sym)}</div></div>
+          <div><div class="trade-kv-k">Strike</div><div class="trade-kv-v">$${escapeHtml(a.strike)} ${escapeHtml(a.optType)}</div></div>
+          <div><div class="trade-kv-k">Expiration</div><div class="trade-kv-v">${escapeHtml(a.exp)}</div></div>
+        </div>
+        <div class="row-flex">
+          <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="openInStops('${escapeHtml(a.sym)}')">🎯 Check Levels</button>
+          <button class="btn btn-sm btn-green" style="flex:1;" onclick="pushAiAlertToFloor(${idx})">📤 Push to Floor</button>
+        </div>
+      </div>`).join('');
+
+    renderWatchlist();
+  }
+
+  function pushAiAlertToFloor(idx) {
+    const a = aiAlertsCache[idx];
+    if (!a) return;
+    switchTab('floor');
+    setComposerMode('options');
+    document.getElementById('opTicker').value = a.sym;
+    document.getElementById('opStrike').value = a.strike;
+    document.getElementById('opType').value = a.optType;
+    document.getElementById('opExp').value = a.exp;
+    document.getElementById('opAction').value = 'Buy';
+    document.getElementById('opPrice').value = '';
+    document.getElementById('opPlan').value = a.plan;
+    showToast('Pre-filled! Add live contract $ & post.');
+  }
+
   function renderWatchlist() {
     const el = document.getElementById('watchlistContainer');
     el.innerHTML = watchlist.map(sym => {
@@ -1194,7 +1369,6 @@
       const dp = quote.dp || 0;
       document.getElementById('stopsLivePx').innerHTML = `$${quote.c.toFixed(2)} <span class="${dp>=0?'pos':'neg'}">(${dp>=0?'+':''}${dp.toFixed(2)}%)</span>`;
       document.getElementById('calcEntry').value = quote.c.toFixed(2);
-      // Estimate ATR cleanly from intraday range or 2.2% of price if range is tiny
       const estAtr = Math.max((quote.h - quote.l), quote.c * 0.022);
       document.getElementById('calcAtr').value = estAtr.toFixed(2);
       document.getElementById('calcTarget').value = (quote.c + estAtr * 3).toFixed(2);
@@ -1321,7 +1495,6 @@
     }
 
     if (de !== null) {
-      // Finnhub sometimes returns Debt/Equity as ratio (1.11) or percent (111)
       const deNorm = de > 10 ? de / 100 : de;
       const pass = deNorm < 0.50;
       cards.push(`
@@ -1517,7 +1690,6 @@
         return;
       }
 
-      // Auto-detect exact column names from existing table rows
       if (data && data.length > 0) {
         const keys = Object.keys(data[0]);
         if (keys.includes('username')) floorCols.author = 'username';
@@ -1534,7 +1706,6 @@
       badge.textContent = '● LIVE FLOOR';
       renderFloorFeed();
 
-      // Subscribe to real-time inserts
       sbClient
         .channel('public:floor_posts')
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'floor_posts' }, payload => {
@@ -1611,7 +1782,6 @@
       renderFloorFeed();
     }
 
-    // Clear inputs
     ['chatMsg','chatTicker','shTicker','shEntry','shTarget','shStop','shSetup','shPlan','opTicker','opStrike','opExp','opPrice','opPlan']
       .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
     showToast('Posted to Live Floor!');
